@@ -110,11 +110,10 @@ static unsigned QolPadParseChord(const char *spec) {
 
 static int QolPadChordFired(QolPadChord *ch) {
   if (!ch->mask) return 0;
-  const unsigned held = snesrecomp_pad_held_buttons(0) & 0x1FFFFFu;
-  const int down = (held & ch->mask) == ch->mask;
-  const int fired = down && !ch->was;
-  ch->was = (unsigned)down;
-  return fired;
+  /* Pad chords need the framework's held-button mask, which this branch of the
+   * engine no longer exposes. Keyboard toggles are unaffected. */
+  (void)ch;
+  return 0;
 }
 
 static SDL_Scancode s_toggle_key = SDL_SCANCODE_GRAVE;
@@ -190,7 +189,7 @@ void QolBeforeFrame(void)
    * to press anything, and SDL's keyboard state is not meaningful there. */
   if (g_window && SDL_WasInit(SDL_INIT_VIDEO)) {
     const int pad_fired = QolPadChordFired(&s_pad);
-    const Uint8 *keys = SDL_GetKeyboardState(NULL);
+    const bool *keys = SDL_GetKeyboardState(NULL);
     if (keys) {
       int down = keys[s_toggle_key] ? 1 : 0;
       if (down && !s_key_was_down) {

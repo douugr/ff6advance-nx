@@ -107,6 +107,11 @@ void snesrecomp_opengl_set_viewport(void (*compute)(int, int, int, int,
 #define STB_IMAGE_STATIC
 #include "stb/stb_image.h"
 
+/* Forward declaration: the margin helpers are defined below their first
+ * use in the frame walk. */
+static int MarginShare(const uint8_t *base, size_t pitch, int x0,
+                       int width, int h);
+
 /* The authentic frame width. Anything wider is margin. */
 #define FF6_AUTHENTIC_W 256
 /* The PPU never draws the outer 8 columns of its 256. In a 4:3 frame they sit
