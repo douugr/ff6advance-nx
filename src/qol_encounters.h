@@ -27,5 +27,6 @@
 void QolAfterConfig(void);   /* read qol.ini beside the executable */
 void QolBeforeFrame(void);   /* one guest frame about to run: apply + hotkey */
 int QolEncountersDisabled(void);
+void QolEncountersSet(int on);
 
 #endif /* QOL_ENCOUNTERS_H */

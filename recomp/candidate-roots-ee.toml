@@ -1,263 +1,638 @@
-# Bank EE roots learned from battle-route + scene coverage.
-# EE is entered through computed dispatch (events/sprites), not jsr/jsl targets:
-# gen_symbols finds 2,430 call targets but roots only 97. These 60 were OBSERVED
-# to execute (missing_entry) and are ranked by interpreted instructions, per Step 21.
+# Final Fantasy VI SNES Advance v1.8 roots, see tools/advance/README.md
 
 [[func]]
-name = "sub_EE3E51"
-addr = "3E51"
+name = "sub_EE0000"
+addr = "0000"
 bank = 0xEE
 emit = true
-note = "3953 interpreted instructions, 3953 entries, M0X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE47F3"
-addr = "47F3"
+name = "sub_EE0569"
+addr = "0569"
 bank = 0xEE
 emit = true
-note = "3926 interpreted instructions, 3837 entries, M1X1"
+note = "romhack function, 2 call site(s)"
 
 [[func]]
-name = "sub_EE1D0E"
-addr = "1D0E"
+name = "sub_EE065F"
+addr = "065f"
 bank = 0xEE
 emit = true
-note = "3920 interpreted instructions, 3920 entries, M1X0"
+note = "v1.1 function EE065F"
 
 [[func]]
-name = "sub_EE43BD"
-addr = "43BD"
+name = "sub_EE073D"
+addr = "073d"
 bank = 0xEE
 emit = true
-note = "3919 interpreted instructions, 3919 entries, M0X1"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE4302"
-addr = "4302"
+name = "sub_EE077A"
+addr = "077a"
 bank = 0xEE
 emit = true
-note = "3919 interpreted instructions, 3919 entries, M0X1"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE3363"
-addr = "3363"
+name = "sub_EE079E"
+addr = "079e"
 bank = 0xEE
 emit = true
-note = "3919 interpreted instructions, 3919 entries, M0X0"
+note = "v1.1 function EE079E"
 
 [[func]]
-name = "sub_EEAAAD"
-addr = "AAAD"
+name = "sub_EE07C3"
+addr = "07c3"
 bank = 0xEE
 emit = true
-note = "3919 interpreted instructions, 3919 entries, M0X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE41B5"
-addr = "41B5"
+name = "sub_EE0B30"
+addr = "0b30"
 bank = 0xEE
 emit = true
-note = "3919 interpreted instructions, 3919 entries, M0X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE468E"
-addr = "468E"
+name = "sub_EE0C71"
+addr = "0c71"
 bank = 0xEE
 emit = true
-note = "3919 interpreted instructions, 3919 entries, M0X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE21D7"
-addr = "21D7"
+name = "sub_EE0DBC"
+addr = "0dbc"
 bank = 0xEE
 emit = true
-note = "3855 interpreted instructions, 3855 entries, M0X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE1EAD"
-addr = "1EAD"
+name = "sub_EE0EAB"
+addr = "0eab"
 bank = 0xEE
 emit = true
-note = "3844 interpreted instructions, 3844 entries, M1X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE47E3"
-addr = "47E3"
+name = "sub_EE1186"
+addr = "1186"
 bank = 0xEE
 emit = true
-note = "89 interpreted instructions, 89 entries, M1X1"
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE1378"
+addr = "1378"
+bank = 0xEE
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_EE15C7"
+addr = "15c7"
+bank = 0xEE
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_EE1608"
+addr = "1608"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE165F"
+addr = "165f"
+bank = 0xEE
+emit = true
+note = "romhack function, 6 call site(s)"
+
+[[func]]
+name = "sub_EE174E"
+addr = "174e"
+bank = 0xEE
+emit = true
+note = "romhack function, 9 call site(s)"
 
 [[func]]
 name = "sub_EE1864"
 addr = "1864"
 bank = 0xEE
 emit = true
-note = "75 interpreted instructions, 75 entries, M1X0"
+note = "v1.1 function EE1864"
 
 [[func]]
-name = "sub_EEA476"
-addr = "A476"
+name = "sub_EE1875"
+addr = "1875"
 bank = 0xEE
 emit = true
-note = "18 interpreted instructions, 18 entries, M1X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE20B3"
-addr = "20B3"
+name = "sub_EE1930"
+addr = "1930"
 bank = 0xEE
 emit = true
-note = "7 interpreted instructions, 7 entries, M0X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE20DF"
-addr = "20DF"
+name = "sub_EE1998"
+addr = "1998"
 bank = 0xEE
 emit = true
-note = "5 interpreted instructions, 5 entries, M1X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE216C"
-addr = "216C"
+name = "sub_EE1B9A"
+addr = "1b9a"
 bank = 0xEE
 emit = true
-note = "5 interpreted instructions, 5 entries, M1X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE9AF1"
-addr = "9AF1"
+name = "sub_EE1C56"
+addr = "1c56"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE8FAF"
-addr = "8FAF"
+name = "sub_EE1CB5"
+addr = "1cb5"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "romhack function, 5 call site(s)"
 
 [[func]]
-name = "sub_EE908C"
-addr = "908C"
+name = "sub_EE1CEF"
+addr = "1cef"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "romhack function, 5 call site(s)"
 
 [[func]]
-name = "sub_EE909F"
-addr = "909F"
+name = "sub_EE1D0E"
+addr = "1d0e"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M0X0"
+note = "v1.1 function EE1D0E"
 
 [[func]]
-name = "sub_EE34D5"
-addr = "34D5"
+name = "sub_EE1EAF"
+addr = "1eaf"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "v1.1 function EE1EAD"
 
 [[func]]
-name = "sub_EE5711"
-addr = "5711"
+name = "sub_EE20B5"
+addr = "20b5"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "v1.1 function EE20B3"
 
 [[func]]
-name = "sub_EE065F"
-addr = "065F"
+name = "sub_EE20E1"
+addr = "20e1"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "v1.1 function EE20DF"
 
 [[func]]
-name = "sub_EE412D"
-addr = "412D"
+name = "sub_EE216E"
+addr = "216e"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "v1.1 function EE216C"
 
 [[func]]
-name = "sub_EE40BE"
-addr = "40BE"
+name = "sub_EE21D9"
+addr = "21d9"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "v1.1 function EE21D7"
 
 [[func]]
-name = "sub_EEAE75"
-addr = "AE75"
+name = "sub_EE220A"
+addr = "220a"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "v1.1 function EE2208"
 
 [[func]]
-name = "sub_EE079E"
-addr = "079E"
+name = "sub_EE2294"
+addr = "2294"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "v1.1 function EE2292"
 
 [[func]]
-name = "sub_EE3F4F"
-addr = "3F4F"
+name = "sub_EE22D9"
+addr = "22d9"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE4015"
-addr = "4015"
+name = "sub_EE3365"
+addr = "3365"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "v1.1 function EE3363"
 
 [[func]]
-name = "sub_EE4118"
-addr = "4118"
+name = "sub_EE34D7"
+addr = "34d7"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "v1.1 function EE34D5"
 
 [[func]]
-name = "sub_EEADD0"
-addr = "ADD0"
+name = "sub_EE358D"
+addr = "358d"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE942F"
-addr = "942F"
+name = "sub_EE36FC"
+addr = "36fc"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "romhack function, 1 call site(s)"
 
 [[func]]
-name = "sub_EE90B2"
-addr = "90B2"
+name = "sub_EE37B8"
+addr = "37b8"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "romhack function, 4 call site(s)"
 
 [[func]]
-name = "sub_EE90FC"
-addr = "90FC"
+name = "sub_EE388A"
+addr = "388a"
 bank = 0xEE
 emit = true
-note = "3 interpreted instructions, 3 entries, M1X0"
+note = "romhack function, 4 call site(s)"
 
 [[func]]
-name = "sub_EE2292"
-addr = "2292"
+name = "sub_EE3A01"
+addr = "3a01"
 bank = 0xEE
 emit = true
-note = "2 interpreted instructions, 2 entries, M1X0"
+note = "romhack function, 4 call site(s)"
 
 [[func]]
-name = "sub_EE2208"
-addr = "2208"
+name = "sub_EE3A82"
+addr = "3a82"
 bank = 0xEE
 emit = true
-note = "1 interpreted instructions, 1 entries, M1X0"
+note = "romhack function, 11 call site(s)"
+
+[[func]]
+name = "sub_EE3E53"
+addr = "3e53"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE3E51"
+
+[[func]]
+name = "sub_EE3F51"
+addr = "3f51"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE3F4F"
+
+[[func]]
+name = "sub_EE3FC6"
+addr = "3fc6"
+bank = 0xEE
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_EE4017"
+addr = "4017"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE4015"
+
+[[func]]
+name = "sub_EE4034"
+addr = "4034"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE4076"
+addr = "4076"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE40C0"
+addr = "40c0"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE40BE"
+
+[[func]]
+name = "sub_EE40F2"
+addr = "40f2"
+bank = 0xEE
+emit = true
+note = "romhack function, 5 call site(s)"
+
+[[func]]
+name = "sub_EE411A"
+addr = "411a"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE4118"
+
+[[func]]
+name = "sub_EE412F"
+addr = "412f"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE412D"
+
+[[func]]
+name = "sub_EE4191"
+addr = "4191"
+bank = 0xEE
+emit = true
+note = "romhack function, 7 call site(s)"
+
+[[func]]
+name = "sub_EE41B7"
+addr = "41b7"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE41B5"
+
+[[func]]
+name = "sub_EE426E"
+addr = "426e"
+bank = 0xEE
+emit = true
+note = "romhack function, 7 call site(s)"
+
+[[func]]
+name = "sub_EE427E"
+addr = "427e"
+bank = 0xEE
+emit = true
+note = "romhack function, 5 call site(s)"
+
+[[func]]
+name = "sub_EE4304"
+addr = "4304"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE4302"
+
+[[func]]
+name = "sub_EE43BF"
+addr = "43bf"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE43BD"
+
+[[func]]
+name = "sub_EE4690"
+addr = "4690"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE468E"
+
+[[func]]
+name = "sub_EE47E5"
+addr = "47e5"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE47E3"
+
+[[func]]
+name = "sub_EE47F5"
+addr = "47f5"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE47F3"
+
+[[func]]
+name = "sub_EE5713"
+addr = "5713"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE5711"
+
+[[func]]
+name = "sub_EE6BEE"
+addr = "6bee"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE7086"
+addr = "7086"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE75D5"
+addr = "75d5"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE78FD"
+addr = "78fd"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE8FB1"
+addr = "8fb1"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE8FAF"
+
+[[func]]
+name = "sub_EE908E"
+addr = "908e"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE908C"
+
+[[func]]
+name = "sub_EE90A1"
+addr = "90a1"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE909F"
+
+[[func]]
+name = "sub_EE90B4"
+addr = "90b4"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE90B2"
+
+[[func]]
+name = "sub_EE90FE"
+addr = "90fe"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE90FC"
+
+[[func]]
+name = "sub_EE9370"
+addr = "9370"
+bank = 0xEE
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_EE9431"
+addr = "9431"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE942F"
+
+[[func]]
+name = "sub_EE94D6"
+addr = "94d6"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE9545"
+addr = "9545"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE9655"
+addr = "9655"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE9778"
+addr = "9778"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE9800"
+addr = "9800"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EE9AF3"
+addr = "9af3"
+bank = 0xEE
+emit = true
+note = "v1.1 function EE9AF1"
+
+[[func]]
+name = "sub_EEA478"
+addr = "a478"
+bank = 0xEE
+emit = true
+note = "v1.1 function EEA476"
+
+[[func]]
+name = "sub_EEAAAF"
+addr = "aaaf"
+bank = 0xEE
+emit = true
+note = "v1.1 function EEAAAD"
+
+[[func]]
+name = "sub_EEAC1A"
+addr = "ac1a"
+bank = 0xEE
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_EEACA3"
+addr = "aca3"
+bank = 0xEE
+emit = true
+note = "romhack function, 3 call site(s)"
+
+[[func]]
+name = "sub_EEAD82"
+addr = "ad82"
+bank = 0xEE
+emit = true
+note = "v1.1 function EEADD0"
+
+[[func]]
+name = "sub_EEADAA"
+addr = "adaa"
+bank = 0xEE
+emit = true
+note = "romhack function, 3 call site(s)"
+
+[[func]]
+name = "sub_EEADD2"
+addr = "add2"
+bank = 0xEE
+emit = true
+note = "romhack function, 4 call site(s)"
+
+[[func]]
+name = "sub_EEAE77"
+addr = "ae77"
+bank = 0xEE
+emit = true
+note = "v1.1 function EEAE75"
+
+[[func]]
+name = "sub_EEAF03"
+addr = "af03"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EEAF50"
+addr = "af50"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EEAF93"
+addr = "af93"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_EEAFBE"
+addr = "afbe"
+bank = 0xEE
+emit = true
+note = "romhack function, 1 call site(s)"

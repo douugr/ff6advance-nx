@@ -1,0 +1,1210 @@
+diff --git a/runner/runner.cmake b/runner/runner.cmake
+index e8434ee..f7207da 100644
+--- a/runner/runner.cmake
++++ b/runner/runner.cmake
+@@ -248,6 +248,17 @@ function(snesrecomp_target_sdl target)
+         endif()
+         message(STATUS "${target}: SDL3 desktop backend")
+     else()
++        if(NINTENDO_SWITCH)
++            # devkitPro portlibs ship SDL2 as a static library with a
++            # pkg-config file listing EGL/GL/libnx; no CMake package.
++            find_package(PkgConfig REQUIRED)
++            pkg_check_modules(SWITCH_SDL2 REQUIRED IMPORTED_TARGET sdl2)
++            target_link_libraries(${target} PRIVATE PkgConfig::SWITCH_SDL2)
++            target_compile_definitions(${target} PRIVATE
++                SNESRECOMP_SDL3=0 SNESRECOMP_SDL_GLES2_ONLY=1 SDL_MAIN_HANDLED)
++            message(STATUS "${target}: SDL2 (Nintendo Switch portlibs)")
++            return()
++        endif()
+         if(NOT TARGET SDL2::SDL2)
+             find_package(SDL2 REQUIRED)
+         endif()
+@@ -1135,7 +1146,7 @@ function(snesrecomp_target_desktop_host target)
+         target_sources(${target} PRIVATE
+             ${SNESRECOMP_RUNNER_ROOT}/src/desktop/android_host.c
+             ${SNESRECOMP_RUNNER_ROOT}/src/desktop/android_present.c)
+-    elseif(NOT SNESRECOMP_SDL_GLES2_ONLY)
++    elseif(NOT SNESRECOMP_SDL_GLES2_ONLY AND NOT NINTENDO_SWITCH)
+         snesrecomp_target_opengl(${target})
+     endif()
+     # Run-ahead and rewind are the host's (snes_runahead.c, snes_rewind.c,
+diff --git a/runner/src/beam_frame_driver.c b/runner/src/beam_frame_driver.c
+index 17e1371..4eefecd 100644
+--- a/runner/src/beam_frame_driver.c
++++ b/runner/src/beam_frame_driver.c
+@@ -516,6 +516,11 @@ void snes_beam_frame_driver_draw_ppu_frame_observed(
+   /* DMA channels, guest ports and memory already hold the CPU's final state.
+    * Replay their observed PPU effects, never execute another real transfer. */
+   ppu_rasterRenderBegin(g_ppu);
++  if (!observer) {
++    ppu_rasterRenderLines(g_ppu, 224);
++    ppu_rasterRenderEnd(g_ppu);
++    return;
++  }
+   for (line = 1; line <= 224; line++) {
+     /* A split is written in H-blank after its line is drawn, so the previous
+      * line's entries take effect on this one. */
+diff --git a/runner/src/common_rtl.c b/runner/src/common_rtl.c
+index bd93a02..c35273d 100644
+--- a/runner/src/common_rtl.c
++++ b/runner/src/common_rtl.c
+@@ -2753,6 +2753,14 @@ void RtlSetAudioOutputRate(int freq) {
+     s_render_output_rate = (double)freq;
+ }
+ 
++/* The same, at sub-Hz precision, for a host that paces the guest off the
++ * display and resamples to match (desktop/host_main.c, Switch vsync pacing).
++ * Callers after audio start must hold RtlApuLock. */
++void RtlSetAudioOutputRateHz(double freq) {
++  if (freq >= 8000 && freq <= 192000)
++    s_render_output_rate = freq;
++}
++
+ /* Accessor for other consumers that must resample onto the same device rate
+  * as rtl_render_native (e.g. msu1_mix's 44.1 kHz track -> device-rate
+  * conversion in snes/msu1.c). Declared extern locally there rather than
+diff --git a/runner/src/common_rtl.h b/runner/src/common_rtl.h
+index 46899b3..75f90dd 100644
+--- a/runner/src/common_rtl.h
++++ b/runner/src/common_rtl.h
+@@ -295,6 +295,7 @@ void RtlRenderAudio(int16 *audio_buffer, int samples, int channels);
+  * omitting it silently assumes 32040 and consumes far too fast at any other
+  * rate. Ignored for values outside 8000-192000. */
+ void RtlSetAudioOutputRate(int freq);
++void RtlSetAudioOutputRateHz(double freq);
+ /* Notify the shared audio runner of host fast-forward state. Guest-frame SPC
+  * synchronization is automatic inside RtlRunFrame; clients only supply the
+  * presentation policy needed to discard stale PCM after fast-forward. */
+diff --git a/runner/src/desktop/fiber_compat.c b/runner/src/desktop/fiber_compat.c
+index d1f6893..65d426b 100644
+--- a/runner/src/desktop/fiber_compat.c
++++ b/runner/src/desktop/fiber_compat.c
+@@ -17,8 +17,9 @@
+  * cannot inherit a fix (recomp-ai-rules/PRINCIPLES.md).
+  */
+ #ifndef _WIN32
+-#ifdef __ANDROID__
++#if defined(__ANDROID__) || defined(__SWITCH__) || defined(SNESRECOMP_FIBER_PTHREAD)
+ 
++/* Switch: newlib/libnx has no ucontext at all; libnx threads back pthreads. */
+ #include "fiber_compat.h"
+ #include <pthread.h>
+ #include <stdlib.h>
+diff --git a/runner/src/desktop/host_main.c b/runner/src/desktop/host_main.c
+index 20264dd..2e862ba 100644
+--- a/runner/src/desktop/host_main.c
++++ b/runner/src/desktop/host_main.c
+@@ -23,6 +23,9 @@
+ #include "debug_server.h"
+ #include "lua_bridge.h"
+ #include "desktop/sdl_compat.h"
++#if defined(__SWITCH__)
++#include <switch.h>
++#endif
+ #ifdef _WIN32
+ #include <windows.h>
+ #include <direct.h>
+@@ -581,7 +584,9 @@
+     uint32_t want = (mode == 1) ? SNESRECOMP_SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
+     const uint32_t fs_mask = SNESRECOMP_SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_FULLSCREEN;
+     g_win_flags = (g_win_flags & ~fs_mask) | want;
++#if !defined(__SWITCH__)   /* the window follows docking, nothing else */
+     SDL_SetWindowFullscreen(g_window, want);
++#endif
+     RefreshGameCursor(true);
+ }
+ 
+@@ -624,6 +629,18 @@
+     return g_config.frame_blend;
+ }
+ 
++void snesrecomp_set_linear_filter(int enabled)
++{
++    g_config.linear_filtering = enabled != 0;
++    g_config_dirty = true; /* forces config write */
++    if (g_renderer_funcs.Reconfigure) g_renderer_funcs.Reconfigure();
++}
++
++int snesrecomp_get_linear_filter(void)
++{
++    return g_config.linear_filtering;
++}
++
+ void snesrecomp_set_run_ahead(int frames)
+ {
+     if (frames < 0) frames = 0;
+@@ -747,7 +764,7 @@
+   snprintf(g_renderer_id[0], kRendererNameMax, "auto");
+   snprintf(g_renderer_label[0], kRendererNameMax, "Auto");
+   g_renderer_count = 1;
+-#ifndef __ANDROID__
++#if !defined(__ANDROID__) && !defined(__SWITCH__)
+   snprintf(g_renderer_id[1], kRendererNameMax, "opengl");
+   snprintf(g_renderer_label[1], kRendererNameMax, "OpenGL");
+   g_renderer_count = 2;
+@@ -1383,7 +1400,9 @@
+   int w = new_scale * WindowBaseWidth(g_snes_width);
+   int h = new_scale * WindowBaseHeight();
+ 
++#if !defined(__SWITCH__)   /* the window follows docking, nothing else */
+   SDL_SetWindowSize(g_window, w, h);
++#endif
+   if (bt >= 0) {
+     // Center the window on top of the mouse
+     int mx, my;
+@@ -2250,6 +2269,66 @@
+   const bool pressed = held && !g->was_held;
+   g->was_held = held;
+   return pressed;
++}
++
++uint32_t snesrecomp_desktop_pad_held(void) { return g_gamepad[0].modifiers; }
++
++/* Held fast-forward at a fixed multiple, next to the unlimited Turbo key. */
++static int g_fast_forward;
++static double g_fast_next;
++void snesrecomp_desktop_set_fast_forward(int factor) {
++  if (factor < 2) factor = 0;
++  if (factor > 16) factor = 16;
++  if (factor == g_fast_forward) return;
++  g_turbo = factor != 0;
++  g_fast_forward = factor;
++  g_fast_next = 0;
++  if (!factor) {
++    ResetAudioTimeline();
++    g_reset_clock = true;
++  }
++}
++#if defined(__SWITCH__)
++static bool g_vsync_paced;
++#endif
++/* After a presented fast-forward frame: hold the display to its own rate
++ * where vsync does not already do it. */
++static void FastForwardPace(void) {
++#if defined(__SWITCH__)
++  if (g_vsync_paced) return;
++#endif
++  const double now = MonotonicSeconds(), step = 1.0 / 60;
++  if (g_fast_next < now - step) g_fast_next = now;
++  if (g_fast_next > now) WaitUntil(g_fast_next);
++  g_fast_next += step;
++}
++
++/* The title's options panel. Same freeze as the save-state browser. */
++static void PresentFrozenWithOverlay(void);
++static bool g_title_menu_escape;
++static void TitleMenuKeyDown(int key, int repeat) {
++  if (key == SDLK_ESCAPE && !repeat) g_title_menu_escape = true;
++}
++static void RunTitleMenuLoop(bool *running) {
++  const uint32_t *px;
++  int w, h;
++  host_report_breadcrumb("options panel OPEN - guest frozen until it closes");
++  snesrecomp_desktop_set_fast_forward(0);
++  SetOverlayModal(true);
++  SetAudioPaused(true);
++  while (*running && g_game->menu_image(&px, &w, &h)) {
++    g_title_menu_escape = false;
++    PumpOverlayEvents(running, &TitleMenuKeyDown);
++    g_game->menu_nav(OverlayNavInputs() | (g_title_menu_escape ? SNES_PAD_B : 0),
++                     SDL_GetTicks());
++    PresentFrozenWithOverlay();
++    SDL_Delay(8);
++  }
++  SetOverlayModal(false);
++  ResetAudioTimeline();
++  SetAudioPaused(g_paused);
++  OverlayNoteClosed();
++  host_report_breadcrumb("options panel CLOSED - guest resuming");
+ }
+ 
+ static uint16_t PollTitleActions(void) {
+@@ -2577,6 +2656,7 @@
+   int is_menu = snes_savestate_menu_overlay_image(&panel, &pw, &ph) && panel;
+   if (!is_menu && !(snes_rewind_overlay_image(&panel, &pw, &ph) && panel))
+     panel = NULL;
++  if (!panel && g_game->menu_image && g_game->menu_image(&panel, &pw, &ph)) is_menu = 1;
+   const char *inspector_dump = NULL;
+ #if SNESRECOMP_TRACE
+   if (g_raster_inspector) {
+@@ -2871,9 +2951,16 @@
+ static _Thread_local unsigned g_apu_lock_depth;
+ static _Thread_local bool g_audio_consumer_stalled;
+ static _Thread_local uint32_t g_audio_stalled_read;
++static double g_audio_throttle_seconds;  /* guest time spent waiting on the device */
+ static bool g_audio_primed;  /* protected by g_audio_mutex */
+ #define HOST_AUDIO_PREFILL 2136u
+-#define HOST_AUDIO_HIGH_WATER 4096u
++/* The producer waits for the device above this many native frames. It must
++ * clear the prefill plus a whole device callback with room to spare: with a
++ * 2048-sample callback (64 ms) the ring has to swing past a fixed 4096 every
++ * period, so the guest thread blocked until the next callback -- up to 64 ms
++ * -- several times a second. Set from the opened device's period. */
++static uint32_t g_audio_high_water = 4096u;
++#define HOST_AUDIO_HIGH_WATER g_audio_high_water
+ #if SNESRECOMP_SDL3
+ /* SDL3 replaced the pull callback with an SDL_AudioStream the app pushes into,
+  * so the mixer needs a scratch buffer sized to whatever the stream asks for. */
+@@ -2927,7 +3014,9 @@
+       g_audio_stalled_read = read;
+       return;
+     }
++    const double throttle_start = MonotonicSeconds();
+     SDL_Delay(1);
++    g_audio_throttle_seconds += MonotonicSeconds() - throttle_start;
+   }
+ }
+ 
+@@ -3103,6 +3192,7 @@
+ }
+ 
+ static void SdlRenderer_Destroy(void) {
++  if (g_game->sdl_draw_borders) g_game->sdl_draw_borders(NULL, 0, 0, 0, 0);
+   SDL_DestroyTexture(g_texture);
+   SDL_DestroyRenderer(g_renderer);
+ }
+@@ -3129,6 +3219,17 @@
+   snesrecomp_sdl_set_texture_opaque(g_texture);
+   int output_width = 0, output_height = 0;
+   SdlRenderer_GetOutputSize(&output_width, &output_height);
++#if defined(__SWITCH__)
++  /* Docking or undocking gave the window a new surface: its swap interval
++   * is the default again. */
++  static int last_width, last_height;
++  if (output_width != last_width || output_height != last_height) {
++    if (last_width) snesrecomp_sdl_set_render_vsync(g_renderer, VSyncInterval());
++    last_width = output_width;
++    last_height = output_height;
++    host_report_breadcrumb("output: %dx%d", output_width, output_height);
++  }
++#endif
+   SnesDisplayViewport viewport;
+   SnesDisplayAspect_ComputeViewport(width / g_present_horizontal_scale, height, output_width, output_height,
+                                     SnesDisplayAspect_Clamp(g_config.display_aspect),
+@@ -3188,6 +3289,12 @@
+   /* SDL3's SDL_RenderTexture takes SDL_FRect, not SDL_Rect. */
+   snesrecomp_sdl_render_texture(g_renderer, g_texture, &g_sdl_renderer_rect,
+                                 &g_sdl_present_rect);
++  if (g_game->sdl_draw_borders) {
++    int out_w = 0, out_h = 0;
++    SdlRenderer_GetOutputSize(&out_w, &out_h);
++    g_game->sdl_draw_borders(g_renderer, g_sdl_present_rect.x,
++                             g_sdl_present_rect.w, out_w, out_h);
++  }
+   if (HeadlessCapture_FrameWanted(g_present_frame))
+     CaptureSdlFrame(g_present_frame);
+   SDL_RenderPresent(g_renderer);
+@@ -3483,7 +3590,130 @@
+   }
+   out[0] = '\0';
+   return 0;
++}
++
++#if defined(__SWITCH__)
++/* Vsync-paced presentation. The panel refreshes at 60 Hz and the SNES runs at
++ * 60.0988 Hz; pacing with a timer at the SNES rate *and* waiting for vsync made
++ * the two clocks beat: every ~43 frames the timer's wake-up (1 ms sleep
++ * granularity) landed past a vblank and that frame took an extra refresh. Here
++ * vsync alone paces the guest, one frame per refresh, and audio is resampled
++ * by the same 0.16% (~3 cents) so the sample queue stays level. If vsync stops
++ * blocking (frames arrive far faster than the panel), the timer takes over. */
++static bool g_vsync_paced;
++static int g_vsync_device_rate;   /* the opened device rate, for restoring */
++static double g_vsync_refresh = 60;
++
++static void SwitchVsyncConfigure(void) {
++  double refresh = DisplayRefresh();
++  if (!(refresh >= 50 && refresh <= 70)) refresh = 60;
++  g_vsync_refresh = refresh;
++  g_vsync_paced = VSyncInterval() == 1 && !PresentationDecoupled() &&
++      (g_simulation_hz > refresh ? g_simulation_hz - refresh : refresh - g_simulation_hz) <
++          0.01 * g_simulation_hz;
++  host_report_breadcrumb("pacing: %s (refresh=%.3f simulation=%.4f)",
++                         g_vsync_paced ? "vsync" : "timer", refresh, g_simulation_hz);
++}
++static void SwitchVsyncApplyAudioRate(void) {
++  if (g_vsync_device_rate <= 0) return;
++  const double rate = g_vsync_paced
++      ? g_vsync_device_rate * g_simulation_hz / g_vsync_refresh
++      : (double)g_vsync_device_rate;
++  if (g_audio_mutex) RtlApuLock();
++  RtlSetAudioOutputRateHz(rate);
++  if (g_audio_mutex) RtlApuUnlock();
++  host_report_breadcrumb("audio: resampling to %.2f Hz for %s pacing", rate,
++                         g_vsync_paced ? "vsync" : "timer");
++}
++/* Per presented frame: fall back to the timer if vsync is not holding the
++ * loop to the panel (or the player turned it off in the launcher). */
++static void SwitchVsyncGuard(void) {
++  static double last;
++  static unsigned fast;
++  /* Fast-forward runs several iterations per refresh by design. */
++  if (!g_vsync_paced || g_turbo) { last = 0; fast = 0; return; }
++  const double now = MonotonicSeconds();
++  if (VSyncInterval() != 1) fast = 1000;
++  else if (last > 0 && now - last < 0.6 / g_vsync_refresh) ++fast;
++  else fast = 0;
++  last = now;
++  if (fast >= 30) {
++    g_vsync_paced = false;
++    SwitchVsyncApplyAudioRate();
++    host_report_breadcrumb("pacing: vsync is not limiting presentation; using the timer");
++    fast = 0;
++  }
++}
++#endif
++
++#if defined(__SWITCH__)
++/* A [perf] line every 600 frames (~10 s): there is no profiler or terminal on
++ * the console, so the log is how a slowdown is diagnosed. Stage times are
++ * means per simulated frame. "dropped" counts panel refreshes that passed
++ * without a new frame -- what a player sees as a stutter. A single slow loop
++ * iteration is not one: the GPU queue absorbs it. Only when refreshes were
++ * dropped does a second line break down the window's slowest iteration. */
++static void SwitchPerfTick(unsigned frame, uint64_t presentations) {
++  static double last_at, prev_iter, worst;
++  static unsigned last_frame, worst_frame;
++  static uint64_t last_presentations;
++  static double last_total[kProfileCount], last_throttle;
++  static double iter_total[kProfileCount], worst_stage[kProfileCount];
++  static double paused;
++  static unsigned pauses;
++  const double now = MonotonicSeconds();
++  /* Menus, rewind and loads hold the loop for a long stretch; that is not a
++   * stutter, so it leaves the window and is counted on its own. */
++  if (prev_iter > 0 && now - prev_iter > 0.25) {
++    paused += now - prev_iter;
++    ++pauses;
++  } else if (prev_iter > 0 && now - prev_iter > worst) {
++    worst = now - prev_iter;
++    worst_frame = frame;
++    for (unsigned i = 0; i < kProfileCount; ++i)
++      worst_stage[i] = g_timings[i].total - iter_total[i];
++  }
++  prev_iter = now;
++  for (unsigned i = 0; i < kProfileCount; ++i) iter_total[i] = g_timings[i].total;
++  if (frame % 600 != 0) return;
++  if (last_at > 0 && frame > last_frame) {
++    const double n = (double)(frame - last_frame), span = now - last_at - paused;
++    const double presented = (double)(presentations - last_presentations);
++    const double refreshes = span * g_vsync_refresh;
++    const unsigned dropped = refreshes - presented > 0.5
++        ? (unsigned)(refreshes - presented + 0.5) : 0;
++    double ms[kProfileCount];
++    for (unsigned i = 0; i < kProfileCount; ++i)
++      ms[i] = (g_timings[i].total - last_total[i]) * 1000.0 / n;
++    /* fprintf, not host_report_breadcrumb: the breadcrumb clips long lines.
++     * Flushed (below) once per window: without it a game closed from HOME
++     * lost every line still sitting in the stdio buffer. */
++    fprintf(stderr,
++        "[perf] frame=%u fps=%.1f dropped=%u | guest=%.2f raster=%.2f compose=%.2f "
++        "present=%.2f wait=%.2f audio_wait=%.2f ms/frame | %s pauses=%u\n",
++        frame, presented / span, dropped, ms[kProfileGuest], ms[kProfileRaster],
++        ms[kProfileCompose], ms[kProfilePresent], ms[kProfileWait],
++        (g_audio_throttle_seconds - last_throttle) * 1000.0 / n,
++        g_vsync_paced ? "vsync" : "timer", pauses);
++    if (dropped)
++      fprintf(stderr,
++          "[perf]   slowest frame=%u %.1fms: guest=%.2f raster=%.2f compose=%.2f "
++          "present=%.2f wait=%.2f ms\n",
++          worst_frame, worst * 1000.0, worst_stage[kProfileGuest] * 1000.0,
++          worst_stage[kProfileRaster] * 1000.0, worst_stage[kProfileCompose] * 1000.0,
++          worst_stage[kProfilePresent] * 1000.0, worst_stage[kProfileWait] * 1000.0);
++    fflush(stderr);
++  }
++  last_at = now;
++  last_frame = frame;
++  last_presentations = presentations;
++  last_throttle = g_audio_throttle_seconds;
++  for (unsigned i = 0; i < kProfileCount; ++i) last_total[i] = g_timings[i].total;
++  worst = 0;
++  paused = 0;
++  pauses = 0;
+ }
++#endif
+ 
+ /* ── main ─────────────────────────────────────────────────────────────────── */
+ 
+@@ -3770,10 +4000,16 @@
+    * row that does nothing is worse than no row. */
+ #if defined(SNESRECOMP_HOST_HAS_BLEND)
+   gi->has_frame_blend  = 1;
++#endif
++#if defined(__SWITCH__)
++  /* SDL_Renderer only: no GLSL presets to pick (see snesrecomp_target_opengl). */
++  const int shader_row = 0;
++#else
++  const int shader_row = game->shader_supported;
+ #endif
+   SnesLauncherVideo_Configure(ls, gi,
+       game->display_aspect_supported && !game->aspect_labels,
+-      game->shader_supported, g_config.display_aspect, g_config.shader);
++      shader_row, g_config.display_aspect, g_config.shader);
+   if (game->aspect_labels && game->num_aspect_labels > 0) {
+     /* A port that rasterizes its own field owns the choices and the
+      * meaning of the index; this host only carries them to the row. */
+@@ -3789,7 +4025,11 @@
+   gi->has_rewind_depth = game->rewind_settings ? 1 : 0;
+   gi->has_run_ahead    = 1;   /* the runtime snapshots a machine in a frame */
+   gi->has_vsync        = 1;
++#if defined(__SWITCH__)
++  gi->has_renderer     = 0;   /* one presenter: SDL_Renderer on GLES */
++#else
+   gi->has_renderer     = 1;
++#endif
+   RendererEnumerate();
+   gi->renderer_labels  = g_renderer_label_ptr;
+   gi->num_renderers    = g_renderer_count;
+@@ -3961,7 +4201,9 @@
+     uint32 want = g_config.fullscreen == 2 ? SDL_WINDOW_FULLSCREEN
+                 : g_config.fullscreen      ? SNESRECOMP_SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
+     g_win_flags = (g_win_flags & ~fs_mask) | want;
++#if !defined(__SWITCH__)   /* the window follows docking, nothing else */
+     SDL_SetWindowFullscreen(g_window, want);
++#endif
+     RefreshGameCursor(true);
+   }
+   /* The window follows the scale and, through WindowBaseWidth, the pixel
+@@ -4052,6 +4294,22 @@
+ #if !defined(RECOMP_LAUNCHER)
+   (void)running; (void)exit_reason;
+   host_report_breadcrumb("in-game launcher: this build has no launcher");
++#elif defined(__SWITCH__)
++  /* Switch SDL has exactly one window, and it is the game's. Save this
++   * moment, then let the loader start the NRO again into the launcher; its
++   * PLAY resumes from the saved state, with whatever the player changed. */
++  snprintf(g_relaunch.rom, sizeof(g_relaunch.rom), "%s", g_rom_path);
++  g_relaunch.with_state =
++      !g_netplay_session &&
++      snesrecomp_abspath("saves/resume.sav", g_relaunch.state,
++                         sizeof(g_relaunch.state)) &&
++      RtlSaveSnapshot(g_relaunch.state);
++  g_relaunch.launcher = true;
++  g_relaunch.pending = true;
++  *running = false;
++  *exit_reason = "in-game launcher: restarting into the launcher";
++  host_report_breadcrumb("in-game launcher: restarting into the launcher%s",
++                         g_relaunch.with_state ? " (resume state saved)" : "");
+ #else
+   host_report_breadcrumb("in-game launcher OPEN - guest frozen until RESUME "
+                          "(or closing the launcher window)");
+@@ -4835,6 +5093,26 @@
+   }
+ #endif
+ 
++#if defined(__SWITCH__)
++  /* 1080p docked, 720p (the panel's own size) in the hands. SDL's Switch
++   * driver follows docking by itself, but only for a resizable window that is
++   * not "full screen". dock-720p.txt beside the NRO keeps one fixed 720p
++   * layer, which the system scales on the TV. */
++  struct stat fixed_720p;
++  window_width = 1280;
++  window_height = 720;
++  g_win_flags &= ~(SNESRECOMP_SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_FULLSCREEN);
++  if (stat("dock-720p.txt", &fixed_720p) == 0) {
++    g_win_flags &= ~SDL_WINDOW_RESIZABLE;
++    g_win_flags |= SDL_WINDOW_FULLSCREEN;
++  } else {
++    g_win_flags |= SDL_WINDOW_RESIZABLE;
++    if (appletGetOperationMode() == AppletOperationMode_Console) {
++      window_width = 1920;
++      window_height = 1080;
++    }
++  }
++#endif
+   /* SDL3 dropped the x/y arguments from SDL_CreateWindow. */
+   SDL_Window *window = snesrecomp_sdl_create_window(
+       g_window_title, window_width, window_height, g_win_flags);
+@@ -4880,6 +5158,9 @@
+   host_report_breadcrumb("renderer initialized: %s",
+       g_config.output_method == kOutputMethod_OpenGL ? "opengl" :
+       g_config.output_method == kOutputMethod_SDLSoftware ? "sdl-software" : "sdl");
++#if defined(__SWITCH__)
++  SwitchVsyncConfigure();
++#endif
+ 
+   g_audio_mutex = SDL_CreateMutex();
+   if (!g_audio_mutex) Die("No mutex");
+@@ -4951,18 +5232,36 @@
+     /* The SPC's native rate is 32040 Hz (1.024 MHz / 32), not 32000. The
+      * consumer converts onto the device rate and cannot infer it. */
+     RtlSetAudioOutputRate(have.freq);
++#if defined(__SWITCH__)
++    g_vsync_device_rate = have.freq;
++    SwitchVsyncApplyAudioRate();
++#endif
+     audio_output_rate = have.freq;
+     g_frames_per_block = (534 * have.freq + 32040 / 2) / 32040;
++    {
++#if SNESRECOMP_SDL3
++      const uint32_t period = (uint32_t)g_config.audio_samples;
++#else
++      const uint32_t period = have.samples;
++#endif
++      const uint32_t native = have.freq > 0
++          ? (uint32_t)(((uint64_t)period * 32040u + (uint32_t)have.freq - 1) / (uint32_t)have.freq)
++          : period;
++      const uint32_t need = HOST_AUDIO_PREFILL + 2u * native;
++      /* Never past what the DSP ring holds, less a frame of overshoot. */
++      const uint32_t cap = DSP_SAMPLE_RING - 1024u;
++      g_audio_high_water = need > 4096u ? (need < cap ? need : cap) : 4096u;
++    }
+     g_audiobuffer = (uint8 *)calloc(g_frames_per_block * have.channels * sizeof(int16), 1);
+     host_report_breadcrumb(
+-        "audio device opened: freq=%d (want %d) ch=%d samples=%d frames_per_block=%d",
++        "audio device opened: freq=%d (want %d) ch=%d samples=%d frames_per_block=%d high_water=%u",
+         have.freq, want.freq, have.channels,
+ #if SNESRECOMP_SDL3
+         g_config.audio_samples,
+ #else
+         have.samples,
+ #endif
+-        g_frames_per_block);
++        g_frames_per_block, (unsigned)g_audio_high_water);
+   } else {
+     host_report_breadcrumb("audio disabled in config");
+   }
+@@ -5051,6 +5350,9 @@
+   if (frame_timing_path) g_frame_timings = calloc(kFrameTimingCapacity, sizeof(*g_frame_timings));
+   bool profile_requested = g_frame_timings ||
+       (HostGetenv("HOST_PROFILE") && atoi(HostGetenv("HOST_PROFILE")) != 0);
++#if defined(__SWITCH__)
++  profile_requested = true;   /* feeds SwitchPerfTick's [perf] lines */
++#endif
+   unsigned profile_first = HostGetenv("HOST_PROFILE_START_FRAME")
+       ? (unsigned)strtoul(HostGetenv("HOST_PROFILE_START_FRAME"), NULL, 10) : 1;
+   if (!profile_first) profile_first = 1;
+@@ -5112,6 +5414,14 @@
+     double event_profile_start = ProfileStart();
+     if (game->poll_pause && game->poll_pause(g_paused != 0))
+       HandleCommand(kKeys_Pause, true);
++#if defined(__SWITCH__)
++    /* HOME-menu "close" and system shutdown arrive through the applet. */
++    if (!appletMainLoop()) {
++      running = false;
++      exit_reason = "the system asked the application to exit";
++      break;
++    }
++#endif
+     while (SDL_PollEvent(&event)) {
+       if (SnesSecondaryViewsEvent(&event)) continue;
+       if (HandleDeviceEvent(&event))
+@@ -5381,7 +5691,11 @@
+       snes_host_clock_reset(&video_clock, video_now, g_simulation_hz, presentation_hz);
+       g_reset_clock = false;
+     }
+-    if (paced_realtime && !snes_host_clock_simulation_due(&video_clock, MonotonicSeconds())) {
++    bool timer_paced = paced_realtime;
++#if defined(__SWITCH__)
++    if (g_vsync_paced && !paced_custom) timer_paced = false;   /* vsync paces */
++#endif
++    if (timer_paced && !snes_host_clock_simulation_due(&video_clock, MonotonicSeconds())) {
+       if (snes_host_clock_presentation_due(&video_clock, MonotonicSeconds())) {
+         if (paced_custom) {
+           double presented_at = MonotonicSeconds();
+@@ -5528,6 +5842,11 @@
+       GameReset();
+       continue;   /* guest was frozen: no frame to run or present */
+     }
++    if (game->menu_poll_open && game->menu_poll_open()) {
++      RunTitleMenuLoop(&running);
++      GameReset();
++      continue;   /* guest was frozen: no frame to run or present */
++    }
+     if (g_paused) continue;
+     /* The script ticks HERE, after every path that can leave this iteration
+      * without running a frame. Ticked above the overlay checks, an
+@@ -5606,7 +5925,8 @@
+       host_report_breadcrumb("first frame simulated");
+     else if (frameCtr % 3600 == 0)   /* ~once a minute at 60 fps */
+       host_report_breadcrumb("heartbeat: frame=%u", frameCtr);
+-    g_snes->disableRender = g_turbo && (frameCtr & 0xf) != 0;
++    g_snes->disableRender = g_turbo &&
++        (g_fast_forward ? frameCtr % g_fast_forward != 0 : (frameCtr & 0xf) != 0);
+     snes_osd_set_turbo(g_turbo);
+ 
+     profile_start = ProfileStart();
+@@ -5642,12 +5962,17 @@
+       DrawPpuFrameWithPerf();
+       ++presentations;
+       snes_host_clock_presentation_done(&video_clock, presented_at);
++      if (g_fast_forward) FastForwardPace();
+     }
+     if (review_refresh) { review_refresh = 0; g_paused = true; }
+     if (run_frames && frameCtr >= run_frames) {
+       running = false;
+       exit_reason = "RUN_FRAMES reached";
+     }
++#if defined(__SWITCH__)
++    SwitchVsyncGuard();
++    SwitchPerfTick(frameCtr, presentations);
++#endif
+   }
+ 
+   const double run_end = MonotonicSeconds();
+@@ -5705,6 +6030,8 @@
+   if (g_config_dirty)
+     WriteConfigFile(g_active_config_file);
+ 
++  /* First: the game may still be writing a save of its own. */
++  if (game->on_shutdown) game->on_shutdown();
+   if (!g_netplay_session) RtlWriteSram();
+   fprintf(stderr, "{\"snesrecomp_frame_outputs\":{\"enhanced_fields_produced\":%llu,"
+       "\"enhanced_compositions\":%llu,"
+@@ -5738,7 +6065,6 @@
+    * recorder's accepted records (SDL owns its worker thread). */
+   if (game->replay_session)
+     snesrecomp_desktop_audio_diagnostics(SnesReplaySessionDiagnosticsEnabled(), NULL, 1);
+-  if (game->on_shutdown) game->on_shutdown();
+   SnesSecondaryViewsDestroy();
+   SnesFrameViewsReset();
+   if (game->replay_session) SnesReplaySessionShutdown();
+@@ -5871,7 +6197,9 @@
+     switch (j) {
+     case kKeys_Fullscreen:
+       g_win_flags ^= SNESRECOMP_SDL_WINDOW_FULLSCREEN_DESKTOP;
++#if !defined(__SWITCH__)   /* the window follows docking, nothing else */
+       SDL_SetWindowFullscreen(g_window, g_win_flags & SNESRECOMP_SDL_WINDOW_FULLSCREEN_DESKTOP);
++#endif
+       RefreshGameCursor(true);
+       /* Keep the config in step with the window: the launcher reads
+        * g_config.fullscreen to seed its Display row, and the shutdown write
+diff --git a/runner/src/desktop/host_main.h b/runner/src/desktop/host_main.h
+index 2dbb663..830f6cb 100644
+--- a/runner/src/desktop/host_main.h
++++ b/runner/src/desktop/host_main.h
+@@ -271,6 +271,16 @@ typedef struct SnesDesktopHostGame {
+   /* After registration, machine creation and mod activation, before frame 1. */
+   void (*on_machine_ready)(void);
+   SnesSecondaryViewCallback *secondary_view;
++  /* SDL presenter: draw beside the picture (its x and width in an output of
++   * out_w x out_h), after the picture and before present. Called with a NULL
++   * renderer just before the renderer is destroyed: drop its textures. */
++  void (*sdl_draw_borders)(void *renderer, int pic_x, int pic_w, int out_w, int out_h);
++  /* A title's own options panel, modal like the save-state browser. poll_open
++   * runs once per frame and returns 1 to open; while menu_image returns 1 the
++   * guest is frozen and menu_nav gets the pad word (SNES_PAD_*). */
++  int (*menu_poll_open)(void);
++  void (*menu_nav)(uint32_t inputs, uint32_t now_ms);
++  int (*menu_image)(const uint32_t **pixels, int *w, int *h);
+ } SnesDesktopHostGame;
+ 
+ /* The whole program. Returns the process exit code. */
+@@ -282,6 +292,12 @@ const char *snesrecomp_desktop_config_path(void);
+  * default). For per-title code that composes against the current frame. */
+ int snesrecomp_desktop_frame_width(void);
+ int snesrecomp_desktop_frame_height(void);
++/* Buttons held on player 1's gamepad, 1 << kGamepadBtn_* (config.h). */
++uint32_t snesrecomp_desktop_pad_held(void);
++/* Run `factor` guest frames per presented one (2..16); 0 or 1 stops. */
++void snesrecomp_desktop_set_fast_forward(int factor);
++int snesrecomp_get_linear_filter(void);
++void snesrecomp_set_linear_filter(int enabled);
+ void snesrecomp_desktop_set_widescreen(int enabled);
+ /* Selected PPU renderer, shared by hotkeys and diagnostic playback. Setting
+  * this also updates the live config; it does not write the user's file. */
+diff --git a/runner/src/desktop/host_relaunch.c b/runner/src/desktop/host_relaunch.c
+index 56e3aaf..9c1a768 100644
+--- a/runner/src/desktop/host_relaunch.c
++++ b/runner/src/desktop/host_relaunch.c
+@@ -13,6 +13,8 @@
+ #if defined(_WIN32)
+ #  define WIN32_LEAN_AND_MEAN
+ #  include <windows.h>
++#elif defined(__SWITCH__)
++#  include <switch.h>
+ #elif !defined(__ANDROID__)
+ #  include <spawn.h>
+ extern char **environ;
+@@ -49,7 +51,36 @@ static int AppendQuoted(char *out, size_t cap, size_t *len, const char *arg) {
+ #endif
+ 
+ int snesrecomp_host_relaunch(int argc, const char *const *args) {
+-#if defined(__ANDROID__)
++#if defined(__SWITCH__)
++  /* No processes to spawn: ask the homebrew loader to start this NRO again,
++   * with these arguments, once the current run returns from main(). */
++  char exe[1024];
++  if (!snesrecomp_exe_path(exe, sizeof(exe))) return 0;
++  if (!envHasNextLoad()) {
++    fprintf(stderr, "[relaunch] this loader cannot chain-load an NRO\n");
++    return 0;
++  }
++  char nro[1100];
++  snprintf(nro, sizeof(nro), "%s%s", exe[0] == '/' ? "sdmc:" : "", exe);
++  /* libnx splits the argument string on spaces and honours double quotes. */
++  char cmdline[4096];
++  size_t len = 0;
++  int ok = 1;
++  for (int i = -1; i < argc && ok; ++i) {
++    const char *a = i < 0 ? nro : args[i];
++    if (!a) { ok = 0; break; }
++    int n = snprintf(cmdline + len, sizeof(cmdline) - len, "%s\"%s\"",
++                     len ? " " : "", a);
++    if (n < 0 || (size_t)n >= sizeof(cmdline) - len) ok = 0;
++    else len += (size_t)n;
++  }
++  if (!ok) return 0;
++  if (R_FAILED(envSetNextLoad(nro, cmdline))) {
++    fprintf(stderr, "[relaunch] envSetNextLoad(%s) failed\n", nro);
++    return 0;
++  }
++  return 1;
++#elif defined(__ANDROID__)
+   /* An app is started by the system, not by itself (and posix_spawn needs
+    * API 28). The in-game launcher's restart is desktop-only. */
+   (void)argc; (void)args;
+diff --git a/runner/src/host_paths.c b/runner/src/host_paths.c
+index 81a2eb9..9ca9364 100644
+--- a/runner/src/host_paths.c
++++ b/runner/src/host_paths.c
+@@ -51,6 +51,13 @@ static int get_exe_path(char *out, size_t max_len) {
+     if (n <= 0) return 0;
+     out[n] = '\0';
+     return 1;
++#elif defined(__SWITCH__)
++    /* The homebrew loader's NRO path, captured by the Switch entry shim. */
++    extern const char *snesrecomp_switch_exe_path(void);
++    const char *nro = snesrecomp_switch_exe_path();
++    if (!nro || !nro[0] || strlen(nro) >= max_len) return 0;
++    memcpy(out, nro, strlen(nro) + 1);
++    return 1;
+ #else
+     (void)out;
+     (void)max_len;
+@@ -93,14 +100,28 @@ int snesrecomp_abspath(const char *path, char *out, size_t max_len) {
+     strcpy(out, tmp);
+     return 1;
+ #else
+-    if (path[0] == '/') {
++    int absolute = path[0] == '/';
++#if defined(__SWITCH__)
++    /* Horizon spells absolute paths with a device ("sdmc:/", "romfs:/"). */
++    const char *colon = strchr(path, ':');
++    const char *slash = strchr(path, '/');
++    if (colon && colon[1] == '/' && (!slash || colon < slash)) absolute = 1;
++#endif
++    if (absolute) {
+         if (strlen(path) >= max_len) return 0;
+         strcpy(out, path);
+         return 1;
+     }
+     char cwd[1024];
+     if (!snesrecomp_getcwd(cwd, sizeof(cwd))) return 0;
+-    if (snprintf(out, max_len, "%s/%s", cwd, path) >= (int)max_len) return 0;
++    const char *base = cwd;
++    size_t blen = strlen(base);
++    if (blen && base[blen - 1] == '/') cwd[--blen] = '\0';
++#if defined(__SWITCH__)
++    /* libnx reports cwd as "sdmc:/..."; keep the host's '/'-rooted form. */
++    if (!strncmp(base, "sdmc:/", 6)) base += 5;
++#endif
++    if (snprintf(out, max_len, "%s/%s", base, path) >= (int)max_len) return 0;
+     return 1;
+ #endif
+ }
+diff --git a/runner/src/launcher_picker.c b/runner/src/launcher_picker.c
+index 720b16f..47f922e 100644
+--- a/runner/src/launcher_picker.c
++++ b/runner/src/launcher_picker.c
+@@ -12,7 +12,7 @@
+ #  endif
+ #endif
+ 
+-#ifndef _WIN32
++#if !defined(_WIN32) && !defined(__SWITCH__)
+ /* Run one shell-wrapped native chooser and read its selected path. */
+ static int run_picker_cmd(const char *cmd, char *out, size_t max_len) {
+     FILE *p = popen(cmd, "r");
+@@ -48,6 +48,12 @@ int snesrecomp_pick_rom_file(char *out, size_t max_len) {
+     ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY |
+                 OFN_NOCHANGEDIR;
+     return GetOpenFileNameA(&ofn) ? 1 : 0;
++#elif defined(__SWITCH__)
++    /* No shell or native chooser on the console; the entry shim already
++     * searched the NRO's folder before the host got here. */
++    out[0] = '\0';
++    fprintf(stderr, "[Launcher] No matching ROM found beside the NRO.\n");
++    return 0;
+ #else
+     out[0] = '\0';
+     static const char *const pickers[] = {
+diff --git a/runner/src/snes/interp_bridge.c b/runner/src/snes/interp_bridge.c
+--- a/runner/src/snes/interp_bridge.c
++++ b/runner/src/snes/interp_bridge.c
+@@ -1192,12 +1192,29 @@
+     const int at_boundary = s_aot_boundary_marked &&
+                             cpu->master_cycles == s_aot_boundary_master;
+     s_aot_boundary_marked = 0;
++#if defined(SNESRECOMP_UNPACED_IRQ_DEADLINE)
++    /* Code generated without --region-paced never marks a boundary, so a long
++     * compiled routine kept an H/V split waiting until it returned (FF6's
++     * world map: the horizon split came ~40 lines late). Its block polls
++     * carry only the clock of the blocks already run, so stop within a line
++     * of the latch and let the interpreter walk up to the exact instruction. */
++    const uint64_t lead = 1364;
++    (void)at_boundary;
++    if (!g_snes || cpu->_flag_I ||
++        !(g_snes->hIrqEnabled || g_snes->vIrqEnabled))
++        return 0;
++#else
+     if (!at_boundary || !g_snes || cpu->_flag_I)
+         return 0;
++#endif
+     if (g_snes->inIrq)
+         return 1;
+     const uint64_t latch = s_irq_next_latch();
++#if defined(SNESRECOMP_UNPACED_IRQ_DEADLINE)
++    return latch != 0 && cpu->master_cycles + lead >= latch;
++#else
+     return latch != 0 && cpu->master_cycles >= latch;
++#endif
+ }
+ 
+ /* Compiled resume (generate --aot-resume; SNESRECOMP_AOT_RESUME=0
+@@ -1400,6 +1417,10 @@
+ }
+ 
+ int interp_bridge_lle_master_deadline_reached(const CpuState *cpu) {
++#if defined(SNESRECOMP_UNPACED_IRQ_DEADLINE)
++    /* Before the deadline tests: HDMA charges its own clocks. */
++    if (cpu && g_snes) snes_sync_hdma_due(g_snes, cpu->master_cycles);
++#endif
+     /* SNESRECOMP_DEADLINE_DIAG=1: report why the bound is not firing.
+      *
+      * Every generated block polls this, so a host that arms a deadline and
+diff --git a/runner/src/snes/ppu.c b/runner/src/snes/ppu.c
+index 825571b..d32d340 100644
+--- a/runner/src/snes/ppu.c
++++ b/runner/src/snes/ppu.c
+@@ -31,6 +31,7 @@ static __declspec(thread) bool s_pixels_requested = true;
+ static _Thread_local bool s_pixels_requested = true;
+ #endif
+ static uint64_t s_span_lines, s_reference_lines, s_state_lines;
++static uint64_t s_split_fields;   /* drawn by several threads */
+ static uint32_t s_reported_reference_modes;
+ bool PpuSetPixelsRequested(bool requested) {
+   bool previous = s_pixels_requested;
+@@ -41,10 +42,10 @@ bool PpuPixelsRequested(void) { return s_pixels_requested; }
+ bool PpuSpanRendererEnabled(void) { return SNESRECOMP_PPU_SPAN_RENDERER != 0; }
+ void PpuReportFrameServices(FILE *stream) {
+   fprintf(stream, "{\"snesrecomp_frame_services\":{\"provider\":\"%s\","
+-      "\"span_lines\":%llu,\"reference_lines\":%llu,\"state_only_lines\":%llu}}\n",
++      "\"span_lines\":%llu,\"reference_lines\":%llu,\"state_only_lines\":%llu,\"split_fields\":%llu}}\n",
+       SNESRECOMP_PPU_SPAN_RENDERER ? "span-ppu" : "reference",
+       (unsigned long long)s_span_lines, (unsigned long long)s_reference_lines,
+-      (unsigned long long)s_state_lines);
++      (unsigned long long)s_state_lines, (unsigned long long)s_split_fields);
+ }
+ 
+ /* SLHV's beam position at the latching access's own clock (snes.c installs
+@@ -4010,15 +4011,19 @@ void ppu_rasterRenderBegin(Ppu *ppu) {
+   s_raster_rendering = 1;
+ }
+ 
+-static void raster_replay(Ppu *ppu, uint16_t reg, uint8_t val) {
+-  const uint8_t saved_src = g_ppu_wlog_src;
+-  g_ppu_wlog_src = kPpuWlogReplay;
++static void raster_replay_entry(Ppu *ppu, uint16_t reg, uint8_t val) {
+   if (reg == 0x2000u) {
+     PpuPrepareMosaic(ppu);
+     ppu->rangeOver = ppu->timeOver = false;
+     ppu->evenFrame = !ppu->evenFrame;
+   } else if (reg & 0x8000u) (void)ppu_read(ppu, (uint8_t)reg);
+   else ppu_write(ppu, (uint8_t)(reg & 0xFF), val);
++}
++
++static void raster_replay(Ppu *ppu, uint16_t reg, uint8_t val) {
++  const uint8_t saved_src = g_ppu_wlog_src;
++  g_ppu_wlog_src = kPpuWlogReplay;
++  raster_replay_entry(ppu, reg, val);
+   g_ppu_wlog_src = saved_src;
+ }
+ 
+@@ -4048,6 +4053,179 @@ void ppu_rasterApplyLine(Ppu *ppu, int line) {
+   }
+ }
+ 
++static void raster_draw_serial(Ppu *ppu, int last_line) {
++  for (int line = 1; line <= last_line; line++) {
++    ppu_rasterApplyLine(ppu, line - 1);
++    ppu_renderRasterLine(ppu, line);
++  }
++}
++
++#if SNESRECOMP_RASTER_THREADS
++#include <pthread.h>
++#ifdef __SWITCH__
++#include <switch.h>
++#endif
++
++/* Fork-join drawing of one completed field. The journal and its baseline are
++ * immutable while the field is drawn, so a worker needs only a private Ppu:
++ * it copies the baseline, replays the journal without drawing down to its
++ * band, then draws the band into its own rows of the shared surface. The
++ * caller takes the last band, waits, and leaves its Ppu exactly as the serial
++ * walk would. */
++enum { kRasterWorkersMax = 3 };
++typedef struct {
++  pthread_t thread;
++  Ppu *ppu;
++  int first, last;
++} RasterWorker;
++static RasterWorker s_rw[kRasterWorkersMax];
++static int s_rw_count;
++static pthread_mutex_t s_rw_mutex = PTHREAD_MUTEX_INITIALIZER;
++static pthread_cond_t s_rw_start = PTHREAD_COND_INITIALIZER;
++static pthread_cond_t s_rw_done = PTHREAD_COND_INITIALIZER;
++static unsigned s_rw_job;              /* under s_rw_mutex, like the rest */
++static int s_rw_copying, s_rw_drawing;
++static bool s_rw_quit;
++static const Ppu *s_rw_source;
++
++static void raster_copy_ppu(Ppu *to, const Ppu *from) {
++  /* The widescreen capture planes are large and unused in this path. */
++  const size_t skip = offsetof(Ppu, wsMode2Capture);
++  const size_t resume = offsetof(Ppu, wsLayerClamp);
++  memcpy(to, from, skip);
++  memcpy((uint8_t *)to + resume, (const uint8_t *)from + resume, sizeof(Ppu) - resume);
++}
++
++static void raster_draw_band(Ppu *ppu, const PpuRasterField *f, int first, int last) {
++  int next = 0;
++  for (int line = 1; line <= last; line++) {
++    const uint16_t limit = raster_key((uint16_t)(line - 1));
++    for (; next < f->count && f->e[next].key <= limit; next++)
++      if (f->e[next].reg != 0x420C)
++        raster_replay_entry(ppu, f->e[next].reg, f->e[next].val);
++    if (line >= first) PpuDrawVisibleLine(ppu, line, true, false);
++  }
++}
++
++static void *raster_worker(void *arg) {
++  RasterWorker *w = (RasterWorker *)arg;
++  unsigned seen = 0;
++#ifdef __SWITCH__
++  /* The game itself owns core 0; applications may use cores 0-2. */
++  const int core = 1 + (int)(w - s_rw) % 2;
++  svcSetThreadCoreMask(CUR_THREAD_HANDLE, core, 1u << core);
++#endif
++  s_detached_line_depth = 1;           /* no diagnostics from this thread */
++  pthread_mutex_lock(&s_rw_mutex);
++  for (;;) {
++    while (!s_rw_quit && s_rw_job == seen) pthread_cond_wait(&s_rw_start, &s_rw_mutex);
++    if (s_rw_quit) break;
++    seen = s_rw_job;
++    pthread_mutex_unlock(&s_rw_mutex);
++    raster_copy_ppu(w->ppu, s_rw_source);
++    pthread_mutex_lock(&s_rw_mutex);
++    if (--s_rw_copying == 0) pthread_cond_broadcast(&s_rw_done);
++    pthread_mutex_unlock(&s_rw_mutex);
++    raster_draw_band(w->ppu, s_raster_render, w->first, w->last);
++    pthread_mutex_lock(&s_rw_mutex);
++    if (--s_rw_drawing == 0) pthread_cond_broadcast(&s_rw_done);
++  }
++  pthread_mutex_unlock(&s_rw_mutex);
++  return NULL;
++}
++
++void ppu_rasterSetWorkers(int count) {
++  if (count > kRasterWorkersMax) count = kRasterWorkersMax;
++  if (count < 0) count = 0;
++  if (s_rw_count) {
++    pthread_mutex_lock(&s_rw_mutex);
++    s_rw_quit = true;
++    pthread_cond_broadcast(&s_rw_start);
++    pthread_mutex_unlock(&s_rw_mutex);
++    for (int i = 0; i < s_rw_count; i++) {
++      pthread_join(s_rw[i].thread, NULL);
++      free(s_rw[i].ppu);
++    }
++    s_rw_count = 0;
++    s_rw_quit = false;
++  }
++  s_rw_job = 0;
++  for (int i = 0; i < count; i++) {
++    s_rw[i].ppu = (Ppu *)calloc(1, sizeof(Ppu));
++    if (!s_rw[i].ppu) break;
++    /* Explicit: the console's default is far below a desktop's 512 KiB. */
++    pthread_attr_t attr;
++    pthread_attr_init(&attr);
++    pthread_attr_setstacksize(&attr, 512 * 1024);
++    const int failed = pthread_create(&s_rw[i].thread, &attr, raster_worker, &s_rw[i]);
++    pthread_attr_destroy(&attr);
++    if (failed) {
++      free(s_rw[i].ppu);
++      break;
++    }
++    s_rw_count++;
++  }
++}
++
++static bool raster_can_split(const Ppu *ppu) {
++  if (!s_rw_count || !s_raster_rendering || !s_raster_memory || !s_raster_render ||
++      s_raster_next != 0 || !s_pixels_requested || s_detached_line_depth || s_guest_scope)
++    return false;
++  if (ppu->hdFrame || ppu->hdCapture || ppu->widescreenLineEnhancer ||
++      ppu->renderVram || ppu->extraObjects || ppu->extraLeftRight ||
++      ppu->extraBottomCur || ppu->wsMode2CaptureLayer || !ppu->renderBuffer)
++    return false;
++  for (int i = 0; i < kPpuOverlaySource_Count; i++)
++    if (ppu->overlayRenderBuffer[i]) return false;
++  for (int i = 0; i < 4; i++)
++    if (WsShadowLayerActive(i)) return false;
++  return true;
++}
++
++void ppu_rasterRenderLines(Ppu *ppu, int last_line) {
++  if (!raster_can_split(ppu)) {
++    raster_draw_serial(ppu, last_line);
++    return;
++  }
++  const int bands = s_rw_count + 1;
++  const uint8_t saved_src = g_ppu_wlog_src;
++  /* Every ppu_write until the join is a replay, on whichever thread. */
++  g_ppu_wlog_src = kPpuWlogReplay;
++  pthread_mutex_lock(&s_rw_mutex);
++  for (int i = 0; i < s_rw_count; i++) {
++    s_rw[i].first = 1 + last_line * i / bands;
++    s_rw[i].last = last_line * (i + 1) / bands;
++  }
++  s_rw_source = ppu;
++  s_rw_copying = s_rw_drawing = s_rw_count;
++  s_rw_job++;
++  pthread_cond_broadcast(&s_rw_start);
++  while (s_rw_copying) pthread_cond_wait(&s_rw_done, &s_rw_mutex);
++  pthread_mutex_unlock(&s_rw_mutex);
++
++  const int first = 1 + last_line * s_rw_count / bands;
++  ++s_detached_line_depth;
++  raster_draw_band(ppu, s_raster_render, first, last_line);
++  --s_detached_line_depth;
++
++  pthread_mutex_lock(&s_rw_mutex);
++  while (s_rw_drawing) pthread_cond_wait(&s_rw_done, &s_rw_mutex);
++  pthread_mutex_unlock(&s_rw_mutex);
++  g_ppu_wlog_src = saved_src;
++  for (int i = 0; i < s_rw_count; i++) {
++    const Ppu *w = s_rw[i].ppu;
++    for (int line = s_rw[i].first; line <= s_rw[i].last; line++)
++      ppu->hiresLines[line % 240] = w->hiresLines[line % 240];
++    ppu->hiresAny |= w->hiresAny;
++  }
++  s_span_lines += (uint64_t)last_line;
++  s_split_fields++;
++}
++#else
++void ppu_rasterSetWorkers(int count) { (void)count; }
++void ppu_rasterRenderLines(Ppu *ppu, int last_line) { raster_draw_serial(ppu, last_line); }
++#endif
++
+ /* The render reconstructed the completed field. Writes the guest has made
+  * since that field ended -- a CPU half that ran past V=225 -- are still in
+  * the recording journal: put them back, so the guest resumes with the
+diff --git a/runner/src/snes/ppu.h b/runner/src/snes/ppu.h
+index 83db1f8..57dffc4 100644
+--- a/runner/src/snes/ppu.h
++++ b/runner/src/snes/ppu.h
+@@ -652,6 +652,14 @@ bool ppu_rasterReplayReady(void);
+ void ppu_setGuestScope(bool active);
+ void ppu_rasterRenderBegin(Ppu *ppu);
+ void ppu_rasterRenderEnd(Ppu *ppu);
++/* Between RenderBegin and RenderEnd: replay and draw lines 1..last_line. With
++ * workers (SNESRECOMP_RASTER_THREADS builds) each one redraws a band from its
++ * own copy of the picture; pixels and guest state match the serial walk.
++ * Falls back to it for widescreen, captures and other shared-state features. */
++void ppu_rasterRenderLines(Ppu *ppu, int last_line);
++/* 0 (the default) draws on the calling thread. Joins existing workers first,
++ * so 0 also releases them before a process that must not leak threads ends. */
++void ppu_rasterSetWorkers(int count);
+ int  ppu_rasterTakeHdmaen(uint8_t *out);
+ void ppu_rasterRecord(uint16_t reg, uint16_t line, uint8_t val);
+ void ppu_rasterApplyLine(Ppu *ppu, int line);
+diff --git a/runner/src/snes/snes.c b/runner/src/snes/snes.c
+--- a/runner/src/snes/snes.c
++++ b/runner/src/snes/snes.c
+@@ -865,6 +865,23 @@
+   snes_sync_clock(snes, master_clock, true, false);
+ }
+ 
++/* The beam reads HDMA tables from live RAM. Interpreted code syncs it after
++ * every opcode; compiled code runs ahead, so a long routine could reuse a
++ * table's memory before the beam had read it (FF6's world map keeps its
++ * Mode 7 table pointers in the direct page, which the random battle check
++ * borrows on every step). Walk the beam once the CPU passes an HDMA read. */
++void snes_sync_hdma_due(Snes *snes, uint64_t master_clock) {
++  if (snes->hdmaBeamOff || master_clock <= snes->beamMasterLast) return;
++  uint32_t due; /* never late: lines are 1360-1368 clocks */
++  if (snes->vPos >= 225u) due = (262u - snes->vPos) * 1360u - 8u;
++  else if (snes->hPos < 1104u) due = 1104u;
++  else due = snes->vPos == 224u ? 38u * 1360u - 8u : 1360u + 1104u;
++  if (due > snes->hPos && master_clock - snes->beamMasterLast < due - snes->hPos) return;
++  bool active = false;
++  for (int i = 0; i < 8 && !active; i++) active = snes->dma->channel[i].hdmaActive;
++  if (active) snes_sync_master_clock(snes, master_clock);
++}
++
+ static void snes_charge_dma_slot(Snes *snes, uint32_t clocks) {
+   if (!clocks) return;
+   g_snes_dma_charged += clocks;
+@@ -915,7 +932,11 @@
+        * clocked native reads have the same contract, without changing APU
+        * ownership through g_interp_apu_driving. */
+       extern int g_interp_apu_driving;
+-      if (!g_interp_apu_driving && !snes->cpuReadClocked)
++      /* So does a host whose beam owns HDMA: ReadRegOpenBus has just walked
++       * the beam to the CPU's clock, and this step does not run HDMA. A loop
++       * waiting for H-blank skipped the H=1104 transfer of some lines and
++       * every table after it ran late (FF6 Advance's shop list). */
++      if (!g_interp_apu_driving && !snes->cpuReadClocked && snes->hdmaBeamOff)
+         snes_advance_beam(snes, 64, false, NULL);
+       // Bit 7 = vblank. The real frame loop drives vblank via inNmi, not
+       // inVblank (inVblank is never set true), so on the static-recomp
+diff --git a/runner/src/snes/snes.h b/runner/src/snes/snes.h
+--- a/runner/src/snes/snes.h
++++ b/runner/src/snes/snes.h
+@@ -154,6 +154,8 @@
+  * clock hook and walks its additional elapsed time. The raw advance above
+  * instead walks an already-accounted physical interval. */
+ void snes_sync_master_clock(Snes *snes, uint64_t master_clock);
++/* Compiled code: walk the beam if the CPU has passed an HDMA table read. */
++void snes_sync_hdma_due(Snes *snes, uint64_t master_clock);
+ /* Walk physical waiting time without charging stalls again: WAI/idle parks
+  * already include the interval during which HDMA holds the CPU bus. */
+ void snes_sync_master_clock_parked(Snes *snes, uint64_t master_clock);
+diff --git a/recompiler/v2/codegen.py b/recompiler/v2/codegen.py
+--- a/recompiler/v2/codegen.py
++++ b/recompiler/v2/codegen.py
+@@ -1872,10 +1872,19 @@
+         out = [f"{indent}(void)cpu_trace_dispatch_oob(cpu, 0x{site_pc24:06x}, _idx);"]
+         if is_jsr or is_call:
+             if live_target:
+-                out.append(
+-                    f"{indent}(void)interp_tier_run_call_frame(cpu, {live_target}, "
++                # The handler can be suspended inside the interpreter tier (a
++                # frame deadline): propagate like every other call, or this
++                # function runs on with the handler's frames on the stack.
++                body = [
++                    f"RecompReturn _r = interp_tier_run_call_frame(cpu, {live_target}, "
+                     f"0x{site_pc24:06x}u, {call_frame_size}, NULL);"
+-                    f"  /* {reason}: run the live pointer on the interpreter tier */")
++                    f"  /* {reason}: run the live pointer on the interpreter tier */"]
++                out.append(f"{indent}{{")
++                out.extend(
++                    f"{indent}  {stmt}" for stmt in
++                    emitter_helpers.pb_save_restore_envelope(
++                        None, body, trace_pc24=site_pc24))
++                out.append(f"{indent}}}")
+             else:
+                 out.append(
+                     f"{indent}cpu->S = (uint16)(cpu->S + {miss_cleanup_size});"
+@@ -1895,7 +1904,7 @@
+     lines.append(f"  static const uint16 _disp_n = {n};")
+     lines.append("  if (_idx >= _disp_n) {")
+     # CALL-form: run the live pointer, then fall through to the post-dispatch
+-    # block (interp_tier_run_call_frame is always balanced and always NORMAL).
++    # block (or propagate, when the interpreter tier was suspended in it).
+     # With no recoverable pointer it degrades to the historical behavior —
+     # unpop the unconsumed call frame, as if the handler returned immediately.
+     # Terminal form: tail-transfer to the live pointer, else abandon balanced.

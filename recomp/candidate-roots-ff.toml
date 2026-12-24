@@ -1,0 +1,295 @@
+# Final Fantasy VI SNES Advance v1.8 roots, see tools/advance/README.md
+
+[[func]]
+name = "sub_FF8000"
+addr = "8000"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FF81A0"
+addr = "81a0"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FF81D5"
+addr = "81d5"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FF81FF"
+addr = "81ff"
+bank = 0xFF
+emit = true
+note = "romhack function, 5 call site(s)"
+
+[[func]]
+name = "sub_FF821E"
+addr = "821e"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FF826D"
+addr = "826d"
+bank = 0xFF
+emit = true
+note = "romhack function, 4 call site(s)"
+
+[[func]]
+name = "sub_FF827B"
+addr = "827b"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FF8289"
+addr = "8289"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FF8293"
+addr = "8293"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FF82BE"
+addr = "82be"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FF8338"
+addr = "8338"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FF83ED"
+addr = "83ed"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FF83FF"
+addr = "83ff"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FF8422"
+addr = "8422"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FF8437"
+addr = "8437"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FF8441"
+addr = "8441"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FF8469"
+addr = "8469"
+bank = 0xFF
+emit = true
+note = "romhack function, 4 call site(s)"
+
+[[func]]
+name = "sub_FF8477"
+addr = "8477"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FF84CD"
+addr = "84cd"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FFA100"
+addr = "a100"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FFA15E"
+addr = "a15e"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FFA17B"
+addr = "a17b"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FFA182"
+addr = "a182"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FFA1C8"
+addr = "a1c8"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FFA20F"
+addr = "a20f"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FFA250"
+addr = "a250"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FFA500"
+addr = "a500"
+bank = 0xFF
+emit = true
+note = "romhack function, 17 call site(s)"
+
+[[func]]
+name = "sub_FFA522"
+addr = "a522"
+bank = 0xFF
+emit = true
+note = "romhack function, 4 call site(s)"
+
+[[func]]
+name = "sub_FFA52E"
+addr = "a52e"
+bank = 0xFF
+emit = true
+note = "romhack function, 6 call site(s)"
+
+[[func]]
+name = "sub_FFA54A"
+addr = "a54a"
+bank = 0xFF
+emit = true
+note = "romhack function, 3 call site(s)"
+
+[[func]]
+name = "sub_FFA564"
+addr = "a564"
+bank = 0xFF
+emit = true
+note = "romhack function, 10 call site(s)"
+
+[[func]]
+name = "sub_FFA586"
+addr = "a586"
+bank = 0xFF
+emit = true
+note = "romhack function, 3 call site(s)"
+
+[[func]]
+name = "sub_FFA59E"
+addr = "a59e"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FFA5A6"
+addr = "a5a6"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FFA5F7"
+addr = "a5f7"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FFA67B"
+addr = "a67b"
+bank = 0xFF
+emit = true
+note = "romhack function, 3 call site(s)"
+
+[[func]]
+name = "sub_FFA68B"
+addr = "a68b"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FFAA50"
+addr = "aa50"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FFB080"
+addr = "b080"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_FFB100"
+addr = "b100"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FFB400"
+addr = "b400"
+bank = 0xFF
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_FFB412"
+addr = "b412"
+bank = 0xFF
+emit = true
+note = "romhack function, 2 call site(s)"

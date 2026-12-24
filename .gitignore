@@ -33,3 +33,12 @@ recomp/labels-*.toml
 tools/cosim/build/
 build-cosim/
 tools/cosim/build/
+
+# Built from the player's ROM with tools/lang/build.py; holds game text.
+/lang/
+# Artwork that is not ours to publish. Put your own 240x1080 PNGs here.
+/switch/panels/*.png
+/switch/icon.jpg
+*.sav
+*.nro
+__pycache__/

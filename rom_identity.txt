@@ -9,18 +9,18 @@
 # quoted. Leaving a digest empty means the build cannot verify a ROM it is
 # handed — it will say so rather than accept it.
 
-display_name    = Final Fantasy VI
-rom_file        = Final Fantasy III (USA) (Rev 1).sfc
+display_name    = Final Fantasy VI SNES Advance
+rom_file        = FFVI_SNES_Advance_v1.8_Regular.sfc
 # Every digest of the bare image (copier header stripped), so the Retro
 # catalog can take a submission's identity from this file rather than ask
 # the submitter to hash the ROM again. The build verifies on crc32/sha256.
-expected_crc32  = c0fa0464
-expected_md5    = 544311e104805e926083acf29ec664da
-expected_sha1   = 057ada1c641e3e0b3ca34e6e4f4eb1b05a87143a
-expected_sha256 = 10eccc5d2fab81346dd759f6be478dcb682eef981e8d3d662da176e1f9a996bc
-rom_size        = 3145728
+expected_crc32  = 5f2a451d
+expected_md5    = ebe2bf3ab8fa131597fab48edc964c9e
+expected_sha1   = e9eb6bb59af38b50c9cfdbd4fa006c5386869b1e
+expected_sha256 = d27e1c7be88dd779ce4fbda284b80e9294fb43a96abd0b2574cc97fd7c70b150
+rom_size        = 4194304
 mapping         = hirom
 region          = USA
 # What a mod package's [[target]] game_id must name to apply to this title
 # (snesrecomp/docs/MOD_PACKAGES.md). Stable across revisions on purpose.
-game_id         = finalfantasyvi-usa
+game_id         = finalfantasyvi-snes-advance

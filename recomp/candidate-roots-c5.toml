@@ -1,0 +1,64 @@
+# Final Fantasy VI SNES Advance v1.8 roots, see tools/advance/README.md
+
+[[func]]
+name = "sub_C50000"
+addr = "0000"
+bank = 0xC5
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_C50004"
+addr = "0004"
+bank = 0xC5
+emit = true
+note = "romhack function, 35 call site(s)"
+
+[[func]]
+name = "sub_C50374"
+addr = "0374"
+bank = 0xC5
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_C5061F"
+addr = "061f"
+bank = 0xC5
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_C50640"
+addr = "0640"
+bank = 0xC5
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_C506A9"
+addr = "06a9"
+bank = 0xC5
+emit = true
+note = "romhack function, 17 call site(s)"
+
+[[func]]
+name = "sub_C5ED6A"
+addr = "ed6a"
+bank = 0xC5
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_C5F1CE"
+addr = "f1ce"
+bank = 0xC5
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_C5F1DC"
+addr = "f1dc"
+bank = 0xC5
+emit = true
+note = "romhack function, 1 call site(s)"

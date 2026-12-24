@@ -25,12 +25,22 @@
  * complete list of hooks and what each is for.
  */
 
+#include <stdlib.h>
+
 #include "host_main.h"
+#include "snes/ppu.h"
 #include "game_rtl.h"
 #include "qol_encounters.h"
 #include "qol_widescreen.h"
 #include "qol_bezel.h"
+#include "qol_panels.h"
+#include "qol_menu.h"
+#include "qol_play.h"
+#include "qol_lang.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
+#ifdef __SWITCH__
+#include "ff6_switch_config.h"        /* generated from switch/config.ini */
+#endif
 
 #ifndef __ANDROID__
 #define SDL_MAIN_HANDLED 1
@@ -49,15 +59,33 @@
  * rather than one feature reaching into the other. */
 static void AfterConfig(void)
 {
+    const char *workers = getenv("SNESRECOMP_RASTER_WORKERS");
+#ifdef __SWITCH__
+    ppu_rasterSetWorkers(workers ? atoi(workers) : 2);
+#else
+    if (workers) ppu_rasterSetWorkers(atoi(workers));
+#endif
     QolAfterConfig();
     QolWidescreenAfterConfig();
     QolBezelAfterConfig();
+    QolPanelsAfterConfig();
+    QolPlayAfterConfig();
+    QolLangAfterConfig();
 }
 
 static void BeforeFrame(void)
 {
+    QolLangBeforeFrame();
     QolBeforeFrame();
     QolWidescreenBeforeFrame();
+    QolPanelsBeforeFrame();
+    QolPlayBeforeFrame();
+}
+
+static void AfterFrame(const SnesDesktopHostFrameStats *stats)
+{
+    (void)stats;
+    QolPlayAfterFrame();
 }
 
 static const SnesDesktopHostGame kGameHost = {
@@ -74,6 +102,11 @@ static const SnesDesktopHostGame kGameHost = {
      * $7E11DF bit 1 while the player has encounters off. */
     .after_config        = AfterConfig,
     .before_run_frame    = BeforeFrame,
+    .after_run_frame     = AfterFrame,
+    .on_shutdown         = QolPlayShutdown,
+    .menu_poll_open      = QolMenuPollOpen,
+    .menu_nav            = QolMenuNav,
+    .menu_image          = QolMenuImage,
     /* Widescreen: default off, and when it is off this returns 256, so the
      * host never activates its wide path (see qol_widescreen.c). */
     .prepare_frame       = QolWidescreenPrepareFrame,
@@ -81,6 +114,8 @@ static const SnesDesktopHostGame kGameHost = {
      * them black. Returns 0 (host copies the field as before) when the
      * frame is 256 wide, so 4:3 never enters this code. */
     .draw_frame          = QolBezelDrawFrame,
+    /* Art beside the 4:3 picture, SDL presenter (the Switch's). */
+    .sdl_draw_borders    = QolPanelsDraw,
     .native_widescreen   = 1,
     /* Shader presets: the launcher lists everything under
      * assets/shaders and the OpenGL presenter compiles the chain.
@@ -94,6 +129,10 @@ static const SnesDesktopHostGame kGameHost = {
      * whole-machine snapshots on a frame cadence (
      * `[Rewind]` in config.ini: Enabled / Depth / Interval). */
     .rewind_settings     = 1,
+#ifdef __SWITCH__
+    .in_game_launcher    = 1,
+    .default_config_ini  = kSwitchConfig,
+#endif
     /* Battery-backed SRAM shows the launcher's SAVES panel. Leave NULL for a
      * title without one. The path is exe-relative. */
     .sram_path           = "saves/save.srm",
@@ -101,6 +140,10 @@ static const SnesDesktopHostGame kGameHost = {
 
 #ifndef __ANDROID__
 #undef main   /* desktop: keep plain main() even if SDL_main.h remapped it */
+#endif
+#ifdef __SWITCH__
+/* switch/switch_main.c owns main() and calls this once the console is ready. */
+#define main ff6_desktop_main
 #endif
 int main(int argc, char **argv)
 {

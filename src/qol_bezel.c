@@ -81,6 +81,12 @@ extern void (*SnesOpenGLBezelImage)(const unsigned char *left, int left_w,
                                     int left_h, const unsigned char *right,
                                     int right_w, int right_h);
 extern void (*SnesOpenGLBezelFrame)(int visible, float margin_fraction);
+#ifdef __SWITCH__
+/* No OpenGL presenter there: NULL selects the software panels below. */
+void (*SnesOpenGLBezelImage)(const unsigned char *, int, int,
+                             const unsigned char *, int, int);
+void (*SnesOpenGLBezelFrame)(int, float);
+#endif
 
 /* The same art at full resolution, for the presenter's bezel layer: the panel
  * above is 64x224 because the frame is, and upscaling that is what looked
@@ -528,7 +534,9 @@ void QolBezelAfterConfig(void)
 {
   /* Hand the presenter our layout rule. It is a no-op until the first frame
    * has decided whether the panels are up, so installing it here is safe. */
+#ifndef __SWITCH__   /* no OpenGL presenter there */
   snesrecomp_opengl_set_viewport(QolBezelAdjustViewport);
+#endif
   char v[512];
 
   s_style = kBezelNone;

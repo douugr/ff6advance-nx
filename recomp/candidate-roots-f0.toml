@@ -1,0 +1,92 @@
+# Final Fantasy VI SNES Advance v1.8 roots, see tools/advance/README.md
+
+[[func]]
+name = "sub_F01768"
+addr = "1768"
+bank = 0xF0
+emit = true
+note = "romhack function, 11 call site(s)"
+
+[[func]]
+name = "sub_F0C8B4"
+addr = "c8b4"
+bank = 0xF0
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_F0C8C6"
+addr = "c8c6"
+bank = 0xF0
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F0C8F8"
+addr = "c8f8"
+bank = 0xF0
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F0C8FD"
+addr = "c8fd"
+bank = 0xF0
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_F0C924"
+addr = "c924"
+bank = 0xF0
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_F0C96E"
+addr = "c96e"
+bank = 0xF0
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F0C98E"
+addr = "c98e"
+bank = 0xF0
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F0C9B1"
+addr = "c9b1"
+bank = 0xF0
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F0CA98"
+addr = "ca98"
+bank = 0xF0
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_F0CB18"
+addr = "cb18"
+bank = 0xF0
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_F0CB21"
+addr = "cb21"
+bank = 0xF0
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_F0CBCF"
+addr = "cbcf"
+bank = 0xF0
+emit = true
+note = "romhack function, 5 call site(s)"

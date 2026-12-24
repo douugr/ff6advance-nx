@@ -55,13 +55,26 @@ static const char kDefaultText[] =
     "EncountersPad = L3+R3\n"
     "Widescreen    = off\n"
     "WidescreenKey = F10\n"
-    "WidescreenPad = R3\n"
+    "WidescreenPad = None\n"
     "Bezel           = none\n"
     "BezelImage      = bezels/panel.png\n"
     "BezelImageLeft  = bezels/left.png\n"
     "BezelImageRight = bezels/right.png\n"
     "BezelOpacity    = 100\n"
-    "BezelMirror     = 1\n";
+    "BezelMirror     = 1\n"
+    "# Panels: art beside the 4:3 picture (SDL output, the Switch): <left>-<right>\n"
+    "# from panels/<name>.png, or off. On the pad, - and L switch pairs.\n"
+    "Panels          = edgar-celes\n"
+    "# In game, - and + together open a panel with all of these.\n"
+    "# FastForward: 2..4 times while ZR is held, 0 = off. Rates: 1, 2, 4, 8.\n"
+    "Dash            = on\n"
+    "FastForward     = 3\n"
+    "ExpRate         = 1\n"
+    "MagicRate       = 1\n"
+    "GilRate         = 1\n"
+    "AutoSave        = on\n"
+    "# Game text: pt-BR (lang/ptbr.bin) or en.\n"
+    "Language        = pt-BR\n";
 
 /* File-scope scratch: the file is a few hundred bytes, and an edit path with
  * no allocation cannot fail on the one run where memory is short. */

@@ -1,0 +1,29 @@
+# Final Fantasy VI SNES Advance v1.8 roots, see tools/advance/README.md
+
+[[func]]
+name = "sub_F43584"
+addr = "3584"
+bank = 0xF4
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F435CE"
+addr = "35ce"
+bank = 0xF4
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F46643"
+addr = "6643"
+bank = 0xF4
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_F46693"
+addr = "6693"
+bank = 0xF4
+emit = true
+note = "romhack function, 1 call site(s)"

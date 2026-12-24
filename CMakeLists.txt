@@ -45,6 +45,10 @@ add_executable(FinalFantasyViSNESRecomp
     src/qol_ini.c
     src/qol_widescreen.c
     src/qol_bezel.c
+    src/qol_panels.c
+    src/qol_play.c
+    src/qol_lang.c
+    src/qol_menu.c
     src/gen_stubs.c
 )
 
@@ -132,19 +136,48 @@ include(${RECOMP_UI_ROOT}/recomp_ui.cmake)
 # BOXART stages launcher_assets/img/boxart.tga beside the exe; the launcher
 # shows assets/img/boxart.tga by default. EXISTS-guarded in recomp_ui.cmake,
 # so this configures cleanly before any art is fetched.
-recomp_target_launcher_ui(FinalFantasyViSNESRecomp CONSOLE snes
-    BOXART "${CMAKE_SOURCE_DIR}/launcher_assets/img/boxart.tga")
+if(NINTENDO_SWITCH)
+    # Launcher, entry point, LTO and NRO packaging for the console.
+    include(${CMAKE_SOURCE_DIR}/switch/switch.cmake)
+    ff6_switch_target(FinalFantasyViSNESRecomp)
+    # Its config.ini defaults, embedded for the first run.
+    file(READ "${CMAKE_SOURCE_DIR}/switch/config.ini" _config)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/switch/config.ini")
+    string(REPLACE "\\" "\\\\" _config "${_config}")
+    string(REPLACE "\"" "\\\"" _config "${_config}")
+    string(REPLACE "\n" "\\n\"\n\"" _config "${_config}")
+    file(WRITE "${CMAKE_BINARY_DIR}/ff6_switch_config.h"
+        "static const char kSwitchConfig[] =\n\"${_config}\";\n")
+    target_include_directories(FinalFantasyViSNESRecomp PRIVATE "${CMAKE_BINARY_DIR}")
+else()
+    recomp_target_launcher_ui(FinalFantasyViSNESRecomp CONSOLE snes
+        BOXART "${CMAKE_SOURCE_DIR}/launcher_assets/img/boxart.tga")
+endif()
 
 # Generate & rebuild from inside the launcher: pick ROM -> recompile locally
 # -> cmake --build -> relaunch. The implementation is the framework's; this
 # project contributes no configuration (snesrecomp_codegen_host_autowire in
 # src/main.c). recomp-ui/src is on the include path because the host speaks
 # RecompLauncherCGameInfo.
-target_sources(FinalFantasyViSNESRecomp PRIVATE
-    ${SNESRECOMP_ROOT}/host/snesrecomp_codegen_host.c)
+if(NOT NINTENDO_SWITCH)   # it runs cmake: nothing to run on the console
+    target_sources(FinalFantasyViSNESRecomp PRIVATE
+        ${SNESRECOMP_ROOT}/host/snesrecomp_codegen_host.c)
+endif()
 target_include_directories(FinalFantasyViSNESRecomp PRIVATE
-    ${SNESRECOMP_ROOT}/host
+    $<$<NOT:$<BOOL:${NINTENDO_SWITCH}>>:${SNESRECOMP_ROOT}/host>
     ${RECOMP_UI_ROOT}/src)
+
+# Line drawing on several cores (ppu_rasterSetWorkers): on by default on the
+# console, SNESRECOMP_RASTER_WORKERS=n elsewhere. POSIX threads only.
+if(NOT WIN32)
+    set_property(SOURCE ${SNESRECOMP_ROOT}/runner/src/snes/ppu.c
+        APPEND PROPERTY COMPILE_DEFINITIONS SNESRECOMP_RASTER_THREADS=1)
+endif()
+
+# src/gen is generated without --region-paced: let its block polls stop for an
+# H/V split (interp_bridge.c, irq_deadline_hit).
+set_property(SOURCE ${SNESRECOMP_ROOT}/runner/src/snes/interp_bridge.c
+    APPEND PROPERTY COMPILE_DEFINITIONS SNESRECOMP_UNPACED_IRQ_DEADLINE=1)
 
 # Netplay is not built into this target.
 # No multitap: two seats, one controller per port.

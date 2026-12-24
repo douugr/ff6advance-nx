@@ -31,6 +31,7 @@
 #include "qol_encounters.h"
 
 #include "qol_ini.h"
+#include "qol_pad.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -58,13 +59,11 @@ static int          s_bit_owned;             /* we set bit 1, so we may clear it
  * qol.ini: `EncountersPad` / `WidescreenPad` — a '+' separated list of pad
  * buttons, or `None`. Stick clicks (L3/R3), shoulders and triggers are not SNES
  * buttons, so a chord built from them never reaches the game and cannot
- * disturb play. Polled every frame from the host's raw held-button mask and
- * fired on the rising edge, so holding it down toggles once.
+ * disturb play. Fires once, when let go (qol_pad.h).
  *
  *   L3 R3 sticks   L1 R1 shoulders   A B X Y face   Up Down Left Right d-pad
  *   Select Start Guide
  */
-typedef struct QolPadChord { unsigned mask; unsigned was; } QolPadChord;
 
 static int s_pad_bad_reported;
 
@@ -106,14 +105,6 @@ static unsigned QolPadParseChord(const char *spec) {
     }
   }
   return mask;
-}
-
-static int QolPadChordFired(QolPadChord *ch) {
-  if (!ch->mask) return 0;
-  /* Pad chords need the framework's held-button mask, which this branch of the
-   * engine no longer exposes. Keyboard toggles are unaffected. */
-  (void)ch;
-  return 0;
 }
 
 static SDL_Scancode s_toggle_key = SDL_SCANCODE_GRAVE;
@@ -183,13 +174,19 @@ void QolAfterConfig(void)
    * first frame announces the state instead (see QolBeforeFrame). */
 }
 
+void QolEncountersSet(int on)
+{
+  s_disabled = !on;
+  SaveIni();
+}
+
 void QolBeforeFrame(void)
 {
   /* Hotkey. Only when a window exists: a headless/scripted run has no player
    * to press anything, and SDL's keyboard state is not meaningful there. */
   if (g_window && SDL_WasInit(SDL_INIT_VIDEO)) {
     const int pad_fired = QolPadChordFired(&s_pad);
-    const bool *keys = SDL_GetKeyboardState(NULL);
+    const uint8_t *keys = snesrecomp_sdl_get_keyboard_state();
     if (keys) {
       int down = keys[s_toggle_key] ? 1 : 0;
       if (down && !s_key_was_down) {

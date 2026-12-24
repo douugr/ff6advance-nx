@@ -18,5 +18,6 @@ void QolWidescreenPrepareFrame(int drawable_w, int drawable_h,
                                int *frame_w, int *frame_h);
 
 int QolWidescreenEnabled(void);
+void QolWidescreenSet(int on);
 
 #endif /* QOL_WIDESCREEN_H */

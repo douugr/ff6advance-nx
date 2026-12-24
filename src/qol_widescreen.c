@@ -57,6 +57,7 @@
 #include <string.h>
 
 #include "qol_ini.h"
+#include "qol_pad.h"
 #include "common_cpu_infra.h"   /* g_snes */
 #include "common_rtl.h"         /* g_ppu */
 #include "snes/snes.h"          /* Snes, ->ram is the 128 KiB WRAM */
@@ -82,13 +83,11 @@ static int          s_enabled;                 /* player's choice */
  * qol.ini: `EncountersPad` / `WidescreenPad` — a '+' separated list of pad
  * buttons, or `None`. Stick clicks (L3/R3), shoulders and triggers are not SNES
  * buttons, so a chord built from them never reaches the game and cannot
- * disturb play. Polled every frame from the host's raw held-button mask and
- * fired on the rising edge, so holding it down toggles once.
+ * disturb play. Fires once, when let go (qol_pad.h).
  *
  *   L3 R3 sticks   L1 R1 shoulders   A B X Y face   Up Down Left Right d-pad
  *   Select Start Guide
  */
-typedef struct QolPadChord { unsigned mask; unsigned was; } QolPadChord;
 
 static int s_pad_bad_reported;
 
@@ -130,14 +129,6 @@ static unsigned QolPadParseChord(const char *spec) {
     }
   }
   return mask;
-}
-
-static int QolPadChordFired(QolPadChord *ch) {
-  if (!ch->mask) return 0;
-  /* Pad chords need the framework's held-button mask, which this branch of the
-   * engine no longer exposes. Keyboard toggles are unaffected. */
-  (void)ch;
-  return 0;
 }
 
 static SDL_Scancode s_toggle_key = SDL_SCANCODE_F10;
@@ -196,6 +187,13 @@ void QolWidescreenAfterConfig(void)
   QolIniEnsureDefaults();
 
   char val[256];
+  /* The right stick click used to toggle this and was too easy to hit. Files
+   * written back then still name it: drop it once, and go back to 4:3, since
+   * the pad can no longer turn widescreen off. */
+  if (QolIniGet("WidescreenPad", val, sizeof val) && strcasecmp(val, "R3") == 0) {
+    QolIniSet("WidescreenPad", "None");
+    QolIniSet("Widescreen", "off");
+  }
   if (QolIniGet("Widescreen", val, sizeof val))
     s_enabled = (strcasecmp(val, "on") == 0 || strcasecmp(val, "true") == 0 ||
                  strcmp(val, "1") == 0);
@@ -214,6 +212,12 @@ void QolWidescreenAfterConfig(void)
 }
 
 int QolWidescreenEnabled(void) { return s_enabled; }
+
+void QolWidescreenSet(int on)
+{
+  s_enabled = !!on;
+  QolIniSet("Widescreen", s_enabled ? "on" : "off");
+}
 
 void QolWidescreenPrepareFrame(int drawable_w, int drawable_h,
                                int *frame_w, int *frame_h)
@@ -248,7 +252,7 @@ void QolWidescreenBeforeFrame(void)
    * to press anything, and SDL's keyboard state is not meaningful there. */
   if (g_window && SDL_WasInit(SDL_INIT_VIDEO)) {
     const int pad_fired = QolPadChordFired(&s_pad);
-    const bool *keys = SDL_GetKeyboardState(NULL);
+    const uint8_t *keys = snesrecomp_sdl_get_keyboard_state();
     if (keys) {
       int down = (s_toggle_key != SDL_SCANCODE_UNKNOWN && keys[s_toggle_key]) ? 1 : 0;
       if (down && !s_key_was_down) {

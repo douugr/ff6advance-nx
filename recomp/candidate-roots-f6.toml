@@ -1,0 +1,106 @@
+# Final Fantasy VI SNES Advance v1.8 roots, see tools/advance/README.md
+
+[[func]]
+name = "sub_F60143"
+addr = "0143"
+bank = 0xF6
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F6016A"
+addr = "016a"
+bank = 0xF6
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F60188"
+addr = "0188"
+bank = 0xF6
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F601A3"
+addr = "01a3"
+bank = 0xF6
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F601C1"
+addr = "01c1"
+bank = 0xF6
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F60250"
+addr = "0250"
+bank = 0xF6
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_F6222B"
+addr = "222b"
+bank = 0xF6
+emit = true
+note = "romhack function, 76 call site(s)"
+
+[[func]]
+name = "sub_F622C4"
+addr = "22c4"
+bank = 0xF6
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F6235D"
+addr = "235d"
+bank = 0xF6
+emit = true
+note = "romhack function, 4 call site(s)"
+
+[[func]]
+name = "sub_F623F6"
+addr = "23f6"
+bank = 0xF6
+emit = true
+note = "romhack function, 3 call site(s)"
+
+[[func]]
+name = "sub_F62460"
+addr = "2460"
+bank = 0xF6
+emit = true
+note = "romhack function, 6 call site(s)"
+
+[[func]]
+name = "sub_F6B782"
+addr = "b782"
+bank = 0xF6
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F6B7FE"
+addr = "b7fe"
+bank = 0xF6
+emit = true
+note = "romhack function, 1 call site(s)"
+
+[[func]]
+name = "sub_F6B816"
+addr = "b816"
+bank = 0xF6
+emit = true
+note = "romhack function, 2 call site(s)"
+
+[[func]]
+name = "sub_F6B855"
+addr = "b855"
+bank = 0xF6
+emit = true
+note = "romhack function, 3 call site(s)"
