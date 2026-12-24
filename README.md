@@ -1,78 +1,78 @@
-# FFVI SNES Advance: port nativo para Nintendo Switch
+# FFVI SNES Advance: native port for Nintendo Switch
 
-Port nativo, por recompilação estática, da romhack **Final Fantasy VI SNES Advance
-v1.8 (Regular)** para Switch com homebrew. Também compila no Mac.
+A native port, by static recompilation, of the romhack **Final Fantasy VI SNES Advance
+v1.8 (Regular)** for Switch consoles that run homebrew. It also builds on macOS.
 
-> **Nenhuma ROM, código gerado a partir dela, executável, tradução ou arte do jogo está
-> neste repositório.** Você precisa da sua própria cópia do jogo, já com a romhack aplicada.
+> **This repository contains no ROM, no code generated from it, no executable, no translation and
+> no game artwork.** You need your own copy of the game, with the romhack already applied.
 
-O que este fork acrescenta ao
+What this fork adds to
 [FinalFantasyViSNESRecomp](https://github.com/tamcdonald42/FinalFantasyViSNESRecomp):
 
-- suporte à romhack, incluindo o conteúdo extra (`tools/advance`, `recomp/`);
-- a versão para Switch, em 1080p no dock (`switch/`);
-- suporte a tradução aplicada na memória, sem alterar a ROM (`tools/lang`);
-- painel de opções (`-` e `+` juntos), em português ou inglês: correr, acelerar,
-  encontros, multiplicadores, auto-save, molduras e widescreen.
+- support for the romhack, including its extra content (`tools/advance`, `recomp/`);
+- the Switch version, in 1080p when docked (`switch/`);
+- support for a translation applied in memory, without changing the ROM (`tools/lang`);
+- an options panel (`-` and `+` together), in English or Portuguese: run, fast-forward,
+  encounters, reward multipliers, auto-save, side art and widescreen.
 
-## ROM compatível
+## Compatible ROM
 
-Só uma: a romhack **FFVI SNES Advance v1.8, versão Regular**, já aplicada à ROM.
+Only one: the romhack **FFVI SNES Advance v1.8, Regular version**, already applied to the ROM.
 
 | | |
 |---|---|
-| Tamanho | 4 MB (4.194.304 bytes) |
+| Size | 4 MB (4,194,304 bytes) |
 | CRC32 | `5f2a451d` |
 | SHA-256 | `d27e1c7be88dd779ce4fbda284b80e9294fb43a96abd0b2574cc97fd7c70b150` |
 
-Pode ser `.sfc` ou `.smc`; o cabeçalho extra de 512 bytes de alguns arquivos é ignorado
-ao abrir o jogo. Os valores acima são do arquivo sem esse cabeçalho.
+Both `.sfc` and `.smc` work. The extra 512-byte header found in some files is ignored when
+the game starts; the values above are for the file without that header.
 
-Não funcionam: o FF6/FF3 original de SNES, outras versões ou variantes da romhack, a
-mesma romhack com outro patch por cima (inclusive de tradução) e a versão de GBA.
+These do not work: the original SNES FF6/FF3, other versions or variants of the romhack, the
+same romhack with another patch on top (translations included), and the GBA version.
 
-O port não é um emulador: o código do jogo foi convertido para C a partir dessa ROM, que
-continua sendo usada para gráficos, textos e música. Por isso ele confere o arquivo ao
-abrir e recusa qualquer outro.
+The port is not an emulator: the game's code was converted to C from this exact ROM, which is
+still used for graphics, text and music. That is why it checks the file at startup and refuses
+any other.
 
-Para conferir a sua no Mac:
+To check yours on macOS:
 
 ```bash
-shasum -a 256 /caminho/da/rom.sfc
+shasum -a 256 /path/to/rom.sfc
 ```
 
-## Compilar
+## Building
 
-Precisa de Python 3, Rust, CMake, Ninja e, para o Switch, devkitPro com SDL2.
+You need Python 3, Rust, CMake, Ninja and, for the Switch, devkitPro with SDL2.
 
 ```bash
 switch/setup.sh
 ```
 ```bash
-tools/lang/regen.sh /caminho/da/rom.sfc
+tools/lang/regen.sh /path/to/rom.sfc
 ```
 ```bash
-switch/build.sh && switch/package.sh /caminho/da/rom.sfc
+switch/build.sh && switch/package.sh /path/to/rom.sfc
 ```
 
-Os textos traduzidos não estão neste repositório, porque derivam do roteiro do jogo. Sem
-eles, o jogo roda em inglês. Também não há `.nro` para download: ele contém código
-convertido do jogo, então cada um compila o seu.
+The translated text is not in this repository, because it derives from the game's script.
+Without it, the game runs in English. There is no `.nro` to download either: it contains code
+converted from the game, so everyone builds their own.
 
-O resultado fica em `dist/SD_CARD`. Controles, arquivos e detalhes:
+The result is in `dist/SD_CARD`. Controls, files and details:
 [switch/README.md](switch/README.md).
 
-## Créditos e licença
+## Credits and license
 
-Baseado em [FinalFantasyViSNESRecomp](https://github.com/tamcdonald42/FinalFantasyViSNESRecomp),
-[snesrecomp](https://github.com/mstan/snesrecomp) e
-[recomp-ui](https://github.com/mstan/recomp-ui); a entrada do Switch foi adaptada do port
-MegaManX-NX. Uso não comercial, sob a PolyForm Noncommercial 1.0.0 ([LICENSE](LICENSE)).
-Final Fantasy VI pertence à Square Enix; este projeto não tem ligação com ela.
+Based on [FinalFantasyViSNESRecomp](https://github.com/tamcdonald42/FinalFantasyViSNESRecomp),
+[snesrecomp](https://github.com/mstan/snesrecomp) and
+[recomp-ui](https://github.com/mstan/recomp-ui); the Switch entry point was adapted from the
+MegaManX-NX port. Noncommercial use, under PolyForm Noncommercial 1.0.0 ([LICENSE](LICENSE)).
+Final Fantasy VI belongs to Square Enix; this project is not affiliated with it.
 
 ---
 
-O texto abaixo é o README do projeto original, para o FF6 v1.1.
+The text below is the original project's README, for FF6 v1.1.
 
 # Final Fantasy VI Recomp
 
