@@ -1,0 +1,92 @@
+[switch] exe=/switch/FF6Advance/FF6Advance.nro dir=/switch/FF6Advance/
+[switch] rom=/switch/FF6Advance/ff6adv.sfc
+[switch] cpu boost=1
+[snesrecomp] session pid=-1; console=off
+[host +0.000s] host_report: Final Fantasy VI 0.1.0
+[Launcher] Config/saves anchored to '/switch/FF6Advance/'.
+[host +0.024s] config dir anchored: sdmc:/switch/FF6Advance (exe-dir anchor: ok)
+[qol] encounters=on toggle=` pad=chord set
+[qol] widescreen=off (key=F10)
+[qol] bezel=none (margins stay black)
+[qol] dash=1 fast=4x exp=4x magic=4x gil=2x autosave=1
+[host +0.071s] config parsed: output=0 new_renderer=1 scale=3 fullscreen=1 audio=1 freq=32040 samples=1024
+[host +0.089s] launcher skipped (SkipLauncher=1, cached rom)
+[host +0.093s] rom resolved: /switch/FF6Advance/ff6adv.sfc
+[host +0.270s] SDL init ok: video=Switch audio=switch
+[host +0.280s] renderer request: opengles2 ([Graphics] Renderer)
+[host +0.360s] rom loaded: 4194304 bytes
+[execution_mode] path=hle build_profile=release debug_rings=0 interpreter_fallback=linked optimized=allowed publishes=optimized registered=0
+[dsp] provider=native-sample-mixer
+[host +0.427s] SnesInit: ok
+[host +0.463s] window created: 1280x720 flags=0x20
+[host +0.519s] renderer initialized: sdl
+[host +0.527s] pacing: vsync (refresh=60.000 simulation=60.0988)
+[host +0.535s] audio outputs: 1 device(s)
+[host +0.543s] audio output[0]: System audio output device
+[host +0.552s] audio: resampling to 32092.77 Hz for vsync pacing
+[host +0.560s] audio device opened: freq=32040 (want 32040) ch=2 samples=1024 frames_per_block=534 high_water=4184
+[host +0.573s] entering main loop
+[qol] language=pt-BR
+[qol] first frame: $11DF=0x00 encounters=on
+[host +0.600s] first frame simulated
+[host +0.616s] output: 1280x720
+[host +0.618s] first audio callback (len=4096)
+[qol] panels=relm-terra
+[qol] game save written
+[perf] frame=1200 fps=60.0 dropped=0 | guest=7.17 raster=0.66 compose=0.16 present=8.65 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf] frame=1800 fps=60.0 dropped=0 | guest=7.08 raster=0.66 compose=0.16 present=8.72 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[qol] game save written
+[host +39.568s] options panel OPEN - guest frozen until it closes
+[qol] autosave load ok
+[host +41.024s] options panel CLOSED - guest resuming
+[qol] state loaded: 0 game save slots kept
+[qol] game save written
+[perf] frame=2400 fps=60.2 dropped=0 | guest=8.33 raster=0.76 compose=0.16 present=7.33 wait=0.00 audio_wait=0.85 ms/frame | vsync pauses=1
+[qol] autosave written (1246623 bytes)
+[perf] frame=3000 fps=60.0 dropped=0 | guest=10.55 raster=0.59 compose=0.17 present=5.31 wait=0.00 audio_wait=3.22 ms/frame | vsync pauses=0
+[qol] game save written
+[host +62.081s] heartbeat: frame=3600
+[perf] frame=3600 fps=60.0 dropped=0 | guest=8.29 raster=0.78 compose=0.17 present=7.37 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[qol] autosave written (1246623 bytes)
+[host +67.718s] options panel OPEN - guest frozen until it closes
+[host +69.497s] options panel CLOSED - guest resuming
+[qol] language=en
+[host +70.168s] options panel OPEN - guest frozen until it closes
+[host +70.742s] options panel CLOSED - guest resuming
+[host +71.051s] options panel OPEN - guest frozen until it closes
+[host +71.340s] options panel CLOSED - guest resuming
+[perf] frame=4200 fps=60.0 dropped=0 | guest=11.73 raster=1.24 compose=0.22 present=3.48 wait=0.00 audio_wait=0.06 ms/frame | vsync pauses=3
+[host +80.068s] options panel OPEN - guest frozen until it closes
+[host +81.059s] options panel CLOSED - guest resuming
+[qol] language=pt-BR
+[qol] autosave written (1246623 bytes)
+[perf] frame=4800 fps=60.0 dropped=0 | guest=7.08 raster=0.75 compose=0.17 present=8.62 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=1
+[perf] frame=5400 fps=60.0 dropped=0 | guest=6.88 raster=0.75 compose=0.16 present=8.82 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[qol] autosave written (1246623 bytes)
+[perf] frame=6000 fps=60.0 dropped=0 | guest=6.79 raster=0.71 compose=0.16 present=8.96 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf] frame=6600 fps=60.0 dropped=0 | guest=6.98 raster=0.66 compose=0.16 present=8.82 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[host +125.771s] heartbeat: frame=7200
+[perf] frame=7200 fps=60.0 dropped=0 | guest=7.19 raster=0.62 compose=0.17 present=8.63 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[qol] autosave written (1246623 bytes)
+[perf] frame=7800 fps=60.0 dropped=0 | guest=7.39 raster=0.68 compose=0.17 present=8.38 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf] frame=8400 fps=59.7 dropped=3 | guest=11.89 raster=1.17 compose=0.22 present=3.42 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf]   slowest frame=8250 31.0ms: guest=11.01 raster=1.16 compose=0.21 present=18.54 wait=0.00 ms
+[perf] frame=9000 fps=59.6 dropped=4 | guest=9.42 raster=0.79 compose=0.19 present=6.32 wait=0.00 audio_wait=0.05 ms/frame | vsync pauses=0
+[perf]   slowest frame=8598 33.3ms: guest=18.38 raster=0.24 compose=0.23 present=14.39 wait=0.00 ms
+[qol] autosave written (1246623 bytes)
+[perf] frame=9600 fps=60.0 dropped=0 | guest=6.91 raster=0.69 compose=0.16 present=8.85 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf] frame=10200 fps=60.0 dropped=0 | guest=6.88 raster=0.75 compose=0.16 present=8.82 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[qol] autosave written (1246623 bytes)
+[host +185.891s] heartbeat: frame=10800
+[perf] frame=10800 fps=60.0 dropped=0 | guest=6.77 raster=0.75 compose=0.16 present=8.92 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf] frame=11400 fps=60.0 dropped=0 | guest=7.55 raster=0.74 compose=0.16 present=8.17 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf] frame=12000 fps=60.0 dropped=0 | guest=6.78 raster=0.74 compose=0.16 present=8.94 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf] frame=12600 fps=59.9 dropped=1 | guest=9.52 raster=1.03 compose=0.19 present=5.88 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf]   slowest frame=12368 29.5ms: guest=10.24 raster=1.26 compose=0.21 present=17.72 wait=0.00 ms
+[qol] autosave written (1246623 bytes)
+[perf] frame=13200 fps=60.1 dropped=0 | guest=11.15 raster=1.27 compose=0.21 present=3.95 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf] frame=13800 fps=60.0 dropped=0 | guest=7.07 raster=0.62 compose=0.17 present=8.77 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[qol] autosave written (1246623 bytes)
+[host +245.893s] heartbeat: frame=14400
+[perf] frame=14400 fps=60.0 dropped=0 | guest=6.97 raster=0.74 compose=0.16 present=8.73 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
+[perf] frame=15000 fps=60.0 dropped=0 | guest=7.46 raster=0.71 compose=0.16 present=8.28 wait=0.00 audio_wait=0.00 ms/frame | vsync pauses=0
